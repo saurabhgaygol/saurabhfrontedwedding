@@ -1,0 +1,18 @@
+<div class="flex flex-col items-center px-6 py-14 text-center">
+  <span
+    class="mb-4 grid h-14 w-14 place-items-center rounded-full"
+    [class.bg-gold-50]="tone() === 'empty'"
+    [class.text-gold-600]="tone() === 'empty'"
+    [class.bg-red-50]="tone() === 'error'"
+    [class.text-danger]="tone() === 'error'"
+  >
+    <app-icon [name]="tone() === 'error' ? 'alert' : icon()" [size]="26" [strokeWidth]="1.5" />
+  </span>
+  <h3 class="font-display text-2xl font-semibold">{{ title() }}</h3>
+  @if (message()) {
+    <p class="mt-1.5 max-w-sm text-sm leading-relaxed text-ink-soft">{{ message() }}</p>
+  }
+  <div class="mt-5 flex flex-wrap justify-center gap-2 empty:hidden">
+    <ng-content />
+  </div>
+</div>

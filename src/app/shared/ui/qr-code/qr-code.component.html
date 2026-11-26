@@ -1,0 +1,7 @@
+@if (dataUrl(); as url) {
+  <img [src]="url" [alt]="label()" [style.width.px]="size()" [style.height.px]="size()" class="qr" />
+} @else if (failed()) {
+  <div class="qr qr-fallback" [style.width.px]="size()" [style.height.px]="size()">QR unavailable</div>
+} @else {
+  <div class="skeleton" [style.width.px]="size()" [style.height.px]="size()"></div>
+}

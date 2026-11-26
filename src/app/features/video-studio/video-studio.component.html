@@ -1,0 +1,114 @@
+<div class="page-enter">
+  <app-page-header
+    eyebrow="AI Video Studio"
+    title="Films &amp; reels"
+    subtitle="Turn approved guest uploads into a cinematic wedding film and short Instagram reels."
+  >
+    <button type="button" class="btn-primary" disabled title="Available after the GPU worker is connected">
+      <app-icon name="sparkles" [size]="17" /> Create film
+    </button>
+  </app-page-header>
+
+  <!-- ============ Honest status ============ -->
+  @if (!gpuConnected) {
+    <div class="mb-6 flex items-start gap-3 rounded-card border border-gold-200 bg-gold-50 p-4 sm:p-5" role="note">
+      <span class="mt-0.5 text-gold-600"><app-icon name="info" [size]="20" /></span>
+      <div class="text-sm leading-relaxed text-gold-700">
+        <p class="font-semibold">GPU worker not connected</p>
+        <p class="mt-1">
+          Video processing is not active yet, so nothing can be created, started or retried here. The rows below are
+          <strong>sample data</strong> that only show how the queue and history will look.
+        </p>
+      </div>
+    </div>
+  }
+
+  <!-- ============ Pipeline ============ -->
+  <section class="card card-pad mb-6" aria-labelledby="pipe">
+    <h2 id="pipe" class="text-2xl font-semibold">How it will work</h2>
+    <ol class="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      @for (step of pipeline; track step.title; let i = $index) {
+        <li class="flex gap-3">
+          <span class="grid h-10 w-10 flex-shrink-0 place-items-center rounded-full bg-gold-50 text-gold-600">
+            <app-icon [name]="step.icon" [size]="19" />
+          </span>
+          <div>
+            <p class="text-sm font-semibold">{{ i + 1 }}. {{ step.title }}</p>
+            <p class="mt-0.5 text-[13px] leading-relaxed text-ink-soft">{{ step.text }}</p>
+          </div>
+        </li>
+      }
+    </ol>
+  </section>
+
+  <div class="grid gap-6 xl:grid-cols-2">
+    <!-- ============ Queue ============ -->
+    <section class="card card-pad" aria-labelledby="queue">
+      <div class="flex items-center justify-between">
+        <h2 id="queue" class="text-2xl font-semibold">Processing queue</h2>
+        <span class="chip bg-cream text-ink-mute">Sample data</span>
+      </div>
+
+      @if (!ready()) {
+        <div class="mt-4 space-y-3">@for (i of [1, 2]; track i) { <div class="skeleton h-20"></div> }</div>
+      } @else if (queue().length === 0) {
+        <app-empty-state icon="sparkles" title="Queue is empty" message="Jobs will appear here while they wait or render." />
+      } @else {
+        <ul class="mt-4 space-y-3">
+          @for (j of queue(); track j.id) {
+            <li class="rounded-xl border border-line p-4">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <p class="truncate text-sm font-semibold">{{ typeLabel(j.type) }} · {{ weddingName(j.weddingId) }}</p>
+                  <p class="mt-0.5 text-xs text-ink-mute">Requested {{ j.createdAt | timeAgo }}</p>
+                </div>
+                <app-status-badge [status]="j.status" />
+              </div>
+              @if (j.status === 'RUNNING' || j.status === 'QUEUED') {
+                <app-progress-bar class="mt-3" [value]="j.progress" label="Job progress" />
+                <p class="mt-1.5 text-xs text-ink-mute">{{ j.status === 'QUEUED' ? 'Waiting for a worker' : j.progress + '% complete' }}</p>
+              }
+              @if (j.status === 'FAILED') {
+                <p class="mt-2 text-[13px] text-danger">{{ j.error }}</p>
+                <button type="button" class="btn-secondary btn-sm mt-3" disabled title="Available after the GPU worker is connected">
+                  <app-icon name="retry" [size]="14" /> Retry
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      }
+    </section>
+
+    <!-- ============ Output history ============ -->
+    <section class="card card-pad" aria-labelledby="history">
+      <div class="flex items-center justify-between">
+        <h2 id="history" class="text-2xl font-semibold">Output history</h2>
+        <span class="chip bg-cream text-ink-mute">Sample data</span>
+      </div>
+
+      @if (!ready()) {
+        <div class="mt-4 space-y-3">@for (i of [1, 2]; track i) { <div class="skeleton h-24"></div> }</div>
+      } @else if (history().length === 0) {
+        <app-empty-state icon="film" title="No finished videos yet" message="Completed films and reels will be listed here." />
+      } @else {
+        <ul class="mt-4 space-y-3">
+          @for (j of history(); track j.id) {
+            <li class="flex gap-3 rounded-xl border border-line p-3">
+              <div class="relative h-20 w-28 flex-shrink-0 overflow-hidden rounded-lg" [style.background]="cover(j.seed)">
+                <span class="absolute inset-0 grid place-items-center text-white/80"><app-icon name="play" [size]="22" /></span>
+                <span class="absolute bottom-1 right-1 rounded bg-ink/70 px-1.5 py-0.5 text-[10px] font-medium text-white">{{ j.outputDurationSeconds | duration }}</span>
+              </div>
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-sm font-semibold">{{ typeLabel(j.type) }}</p>
+                <p class="truncate text-xs text-ink-soft">{{ weddingName(j.weddingId) }}</p>
+                <p class="mt-1 text-xs text-ink-mute">Finished {{ j.finishedAt | timeAgo }}</p>
+                <app-status-badge class="mt-2" [status]="j.status" />
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  </div>
+</div>

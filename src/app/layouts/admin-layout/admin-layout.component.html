@@ -1,0 +1,105 @@
+<div class="min-h-screen lg:flex">
+  <!-- ============ Sidebar (desktop) ============ -->
+  <aside class="sidebar hidden lg:flex">
+    <div class="px-6 pb-6 pt-7">
+      <a routerLink="/admin/dashboard" aria-label="Dashboard home"><app-brand-mark /></a>
+    </div>
+    <div class="gold-rule mx-6"></div>
+
+    <nav class="flex-1 space-y-1 px-3 py-5" aria-label="Main navigation">
+      @for (item of nav; track item.path) {
+        <a [routerLink]="item.path" routerLinkActive="nav-active" class="nav-link">
+          <app-icon [name]="item.icon" [size]="19" />
+          <span class="flex-1">{{ item.label }}</span>
+          @if (item.badge) {
+            <span class="rounded-full bg-gold-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gold-700">
+              {{ item.badge }}
+            </span>
+          }
+        </a>
+      }
+    </nav>
+
+    <div class="m-3 rounded-xl border border-line bg-white/70 p-3.5">
+      <div class="flex items-center gap-3">
+        <span class="avatar">{{ initials() }}</span>
+        <div class="min-w-0 flex-1">
+          <p class="truncate text-sm font-medium">{{ user()?.name }}</p>
+          <p class="truncate text-xs text-ink-mute">{{ user()?.email }}</p>
+        </div>
+        <button type="button" class="btn-icon !h-9 !w-9" (click)="logout()" aria-label="Sign out" title="Sign out">
+          <app-icon name="logout" [size]="18" />
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ============ Main column ============ -->
+  <div class="flex min-h-screen min-w-0 flex-1 flex-col">
+    <!-- Mobile / tablet top bar -->
+    <header class="topbar lg:hidden">
+      <button type="button" class="btn-icon" (click)="drawerOpen.set(true)" aria-label="Open menu">
+        <app-icon name="menu" />
+      </button>
+      <app-brand-mark [compact]="false" />
+      <div class="relative">
+        <button type="button" class="avatar" (click)="userMenuOpen.set(!userMenuOpen())" aria-label="Account menu">
+          {{ initials() }}
+        </button>
+        @if (userMenuOpen()) {
+          <div class="menu">
+            <p class="truncate px-3 pb-2 pt-1 text-xs text-ink-mute">{{ user()?.email }}</p>
+            <button type="button" class="menu-item" (click)="logout()">
+              <app-icon name="logout" [size]="16" /> Sign out
+            </button>
+          </div>
+        }
+      </div>
+    </header>
+
+    @if (mockApi) {
+      <div class="mock-banner" role="note">
+        <app-icon name="info" [size]="15" />
+        <span>
+          <strong>Preview mode.</strong> Backend not connected yet — you are looking at sample data that resets on reload.
+        </span>
+      </div>
+    }
+
+    <main class="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-10">
+      <router-outlet />
+    </main>
+  </div>
+</div>
+
+<!-- ============ Mobile drawer ============ -->
+@if (drawerOpen()) {
+  <div class="fixed inset-0 z-40 lg:hidden">
+    <button type="button" class="absolute inset-0 bg-ink/50 backdrop-blur-[2px]" (click)="drawerOpen.set(false)" aria-label="Close menu"></button>
+    <aside class="drawer">
+      <div class="flex items-center justify-between px-5 pb-4 pt-5">
+        <app-brand-mark />
+        <button type="button" class="btn-icon" (click)="drawerOpen.set(false)" aria-label="Close menu">
+          <app-icon name="x" />
+        </button>
+      </div>
+      <div class="gold-rule mx-5"></div>
+      <nav class="flex-1 space-y-1 px-3 py-4" aria-label="Main navigation">
+        @for (item of nav; track item.path) {
+          <a [routerLink]="item.path" routerLinkActive="nav-active" class="nav-link">
+            <app-icon [name]="item.icon" [size]="19" />
+            <span class="flex-1">{{ item.label }}</span>
+            @if (item.badge) {
+              <span class="rounded-full bg-gold-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gold-700">{{ item.badge }}</span>
+            }
+          </a>
+        }
+      </nav>
+      <div class="safe-bottom px-3">
+        <button type="button" class="nav-link w-full" (click)="logout()">
+          <app-icon name="logout" [size]="19" /> Sign out
+        </button>
+      </div>
+    </aside>
+  </div>
+}

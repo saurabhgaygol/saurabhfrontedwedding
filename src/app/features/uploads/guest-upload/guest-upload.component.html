@@ -1,0 +1,164 @@
+@if (result().state === 'LOADING') {
+  <main class="flex flex-1 items-center justify-center py-24"><span class="spinner h-7 w-7 text-gold-500"></span></main>
+} @else if (result().state !== 'OK') {
+  <app-access-state [state]="result().state" [backLink]="result().wedding ? ['/w', slug()] : null" [backQuery]="query()" />
+} @else if (wedding(); as w) {
+  <main class="mx-auto w-full max-w-2xl flex-1 px-4 pb-12 pt-6 sm:px-6 sm:pt-10">
+    <a [routerLink]="['/w', slug()]" [queryParams]="query()" class="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-ink-soft hover:text-ink">
+      <app-icon name="arrow-left" [size]="16" /> {{ w.name }}
+    </a>
+
+    <p class="eyebrow">Share your memories</p>
+    <h1 class="mt-1.5 text-[38px] font-semibold leading-none sm:text-[44px]">Upload photos &amp; videos</h1>
+    @if (w.requireModeration) {
+      <p class="mt-3 text-sm leading-relaxed text-ink-soft">The couple reviews uploads before they appear in the gallery.</p>
+    }
+
+    <div class="mt-4 flex items-start gap-2 rounded-lg border border-gold-200 bg-gold-50 px-3.5 py-3 text-[12.5px] leading-relaxed text-gold-700">
+      <app-icon name="info" [size]="15" />
+      <span><strong>Preview mode:</strong> files are checked and queued here but not actually sent anywhere until the backend is connected.</span>
+    </div>
+
+    <!-- ============ Step 1: event ============ -->
+    @if (events().length > 1) {
+      <section class="mt-8" aria-labelledby="ev-title">
+        <h2 id="ev-title" class="text-2xl font-semibold">Which event are these from?</h2>
+        <div class="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-labelledby="ev-title">
+          @for (e of events(); track e.id) {
+            <button
+              type="button"
+              role="radio"
+              class="event-chip"
+              [class.event-chip-on]="selectedEventId() === e.id"
+              [attr.aria-checked]="selectedEventId() === e.id"
+              (click)="selectedEventId.set(selectedEventId() === e.id ? null : e.id)"
+            >
+              {{ e.name }}
+            </button>
+          }
+        </div>
+        <p class="field-hint">Optional, but it helps the couple find your photos.</p>
+      </section>
+    }
+
+    <!-- ============ Step 2: pick files ============ -->
+    <section class="mt-8" aria-label="Choose files">
+      <label
+        class="dropzone"
+        [class.dropzone-active]="dragging()"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave()"
+        (drop)="onDrop($event)"
+      >
+        <span class="grid h-14 w-14 place-items-center rounded-full bg-white text-gold-600 shadow-soft">
+          <app-icon name="upload" [size]="26" [strokeWidth]="1.5" />
+        </span>
+        <span class="mt-4 font-display text-[26px] font-semibold leading-tight">Tap to choose files</span>
+        <span class="mt-1 text-sm text-ink-soft"><span class="hidden sm:inline">or drag and drop them here · </span>photos{{ w.allowVideoUploads ? ' and videos' : '' }}, as many as you like</span>
+        <span class="mt-3 text-xs text-ink-mute">
+          Up to {{ limits().maxPhotoMb }} MB per photo{{ w.allowVideoUploads ? ' · ' + limits().maxVideoGb + ' GB per video' : '' }}
+        </span>
+        <input type="file" multiple class="sr-only" [attr.accept]="acceptAttr()" (change)="onFilesPicked($event)" />
+      </label>
+    </section>
+
+    <!-- ============ Rejected files ============ -->
+    @if (rejected().length) {
+      <div class="mt-4 rounded-lg border border-red-200 bg-red-50 p-4" role="alert">
+        <div class="flex items-start justify-between gap-3">
+          <p class="text-sm font-medium text-danger">{{ rejected().length }} {{ rejected().length === 1 ? 'file was' : 'files were' }} not added</p>
+          <button type="button" class="text-xs font-medium text-danger underline" (click)="dismissRejected()">Dismiss</button>
+        </div>
+        <ul class="mt-2 space-y-1 text-[13px] text-ink-soft">
+          @for (r of rejected().slice(0, 6); track $index) {
+            <li><span class="font-medium text-ink">{{ r.name }}</span> — {{ r.reason }}</li>
+          }
+          @if (rejected().length > 6) { <li>…and {{ rejected().length - 6 }} more.</li> }
+        </ul>
+      </div>
+    }
+
+    <!-- ============ Success ============ -->
+    @if (allDone()) {
+      <div class="card page-enter mt-6 p-6 text-center">
+        <span class="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-green-50 text-ok">
+          <app-icon name="check" [size]="28" [strokeWidth]="2" />
+        </span>
+        <h2 class="text-[30px] font-semibold leading-tight">Thank you!</h2>
+        <p class="mt-2 text-sm text-ink-soft">
+          {{ queue.completedCount() }} {{ queue.completedCount() === 1 ? 'file' : 'files' }} uploaded.
+          {{ w.requireModeration ? 'They will appear in the gallery once the couple approves them.' : 'They are now in the gallery.' }}
+        </p>
+        <p class="mt-3 text-xs text-ink-mute">You can add more any time.</p>
+      </div>
+    }
+
+    <!-- ============ Queue ============ -->
+    @if (visibleItems().length) {
+      <section class="mt-8" aria-labelledby="queue-title">
+        <div class="flex items-end justify-between gap-3">
+          <h2 id="queue-title" class="text-2xl font-semibold">Your uploads</h2>
+          <button type="button" class="text-sm font-medium text-gold-600 hover:text-gold-700" (click)="queue.clearFinished()">Clear finished</button>
+        </div>
+
+        @if (queue.activeCount() > 0) {
+          <div class="mt-3">
+            <div class="mb-1.5 flex justify-between text-xs text-ink-soft">
+              <span>{{ queue.activeCount() }} in progress</span><span>{{ queue.overallProgress() }}%</span>
+            </div>
+            <app-progress-bar [value]="queue.overallProgress()" label="Overall upload progress" />
+          </div>
+        }
+
+        <ul class="mt-4 space-y-2.5">
+          @for (item of visibleItems(); track item.key) {
+            <li class="card flex items-center gap-3 p-3">
+              <div class="thumb">
+                @if (item.previewUrl) {
+                  <img [src]="item.previewUrl" alt="" class="h-full w-full object-cover" />
+                } @else {
+                  <app-icon [name]="iconFor(item.type)" [size]="22" [strokeWidth]="1.3" />
+                }
+              </div>
+
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-sm font-medium">{{ item.file.name }}</p>
+                <p class="mt-0.5 text-xs text-ink-mute">
+                  {{ item.file.size | fileSize }}
+                  @if (item.eventId) { · {{ eventName(item.eventId) }} }
+                  @if (item.totalChunks > 1 && item.status !== 'COMPLETED') { · chunk {{ item.uploadedChunks }}/{{ item.totalChunks }} }
+                </p>
+
+                @switch (item.status) {
+                  @case ('UPLOADING') { <app-progress-bar class="mt-2" [value]="item.progress" [label]="'Uploading ' + item.file.name" /> }
+                  @case ('QUEUED') { <p class="mt-1 text-xs text-ink-soft">Waiting…</p> }
+                  @case ('PAUSED') { <p class="mt-1 text-xs text-warn">Paused at {{ item.progress }}%</p> }
+                  @case ('FAILED') { <p class="mt-1 text-xs text-danger">{{ item.message }}</p> }
+                  @case ('COMPLETED') { <p class="mt-1 flex items-center gap-1 text-xs font-medium text-ok"><app-icon name="check" [size]="13" [strokeWidth]="2.4" /> Uploaded</p> }
+                  @case ('CANCELLED') { <p class="mt-1 text-xs text-ink-mute">Cancelled</p> }
+                }
+              </div>
+
+              <div class="flex flex-shrink-0 items-center">
+                @switch (item.status) {
+                  @case ('UPLOADING') {
+                    <button type="button" class="btn-icon !h-9 !w-9" (click)="queue.pause(item.key)" aria-label="Pause upload"><app-icon name="pause" [size]="17" /></button>
+                  }
+                  @case ('PAUSED') {
+                    <button type="button" class="btn-icon !h-9 !w-9" (click)="queue.resume(item.key)" aria-label="Resume upload"><app-icon name="play" [size]="17" /></button>
+                  }
+                  @case ('FAILED') {
+                    <button type="button" class="btn-secondary btn-sm" (click)="queue.retry(item.key)"><app-icon name="retry" [size]="14" /> Retry</button>
+                  }
+                }
+                @if (item.status === 'UPLOADING' || item.status === 'QUEUED' || item.status === 'PAUSED' || item.status === 'FAILED') {
+                  <button type="button" class="btn-icon !h-9 !w-9" (click)="queue.cancel(item.key)" aria-label="Cancel upload"><app-icon name="x" [size]="17" /></button>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  </main>
+}

@@ -1,0 +1,203 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==========================================================
+   Saurabh Wedding Media — design system
+   Palette: ivory / cream / gold, ink text
+   ========================================================== */
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-ivory font-sans text-ink antialiased;
+    margin: 0;
+    min-height: 100vh;
+  }
+
+  h1, h2, h3 {
+    @apply font-display text-ink;
+    letter-spacing: -0.005em;
+  }
+
+  ::selection {
+    background: #E7D3A0;
+  }
+
+  :focus-visible {
+    outline: 2px solid #B8924A;
+    outline-offset: 2px;
+  }
+
+  /* Subtle, consistent scrollbars */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #D9BF86 transparent;
+  }
+}
+
+@layer components {
+  /* ---------- Buttons ---------- */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition
+           disabled:cursor-not-allowed disabled:opacity-50 select-none whitespace-nowrap;
+    min-height: 40px;
+  }
+  .btn-primary {
+    @apply btn bg-ink text-ivory hover:bg-gold-700 active:scale-[.99];
+  }
+  .btn-gold {
+    @apply btn bg-gold-500 text-white hover:bg-gold-600 active:scale-[.99];
+  }
+  .btn-secondary {
+    @apply btn border border-line bg-white text-ink hover:border-gold-300 hover:bg-gold-50;
+  }
+  .btn-ghost {
+    @apply btn text-ink-soft hover:bg-cream hover:text-ink;
+  }
+  .btn-danger {
+    @apply btn bg-danger text-white hover:opacity-90;
+  }
+  .btn-sm {
+    @apply px-3 py-1.5 text-[13px];
+    min-height: 34px;
+  }
+  .btn-icon {
+    @apply inline-flex h-10 w-10 items-center justify-center rounded-lg text-ink-soft transition hover:bg-cream hover:text-ink
+           disabled:opacity-40;
+  }
+
+  /* ---------- Forms ---------- */
+  .label {
+    @apply mb-1.5 block text-[13px] font-medium text-ink-soft;
+  }
+  .input {
+    @apply w-full rounded-lg border border-line bg-white px-3.5 py-2.5 text-sm text-ink
+           placeholder:text-ink-mute transition focus:border-gold-400 focus:outline-none focus:ring-2 focus:ring-gold-200;
+    min-height: 42px;
+  }
+  .input.invalid, .input.ng-invalid.ng-touched {
+    @apply border-danger focus:ring-red-100;
+  }
+  textarea.input {
+    min-height: 96px;
+    resize: vertical;
+  }
+  .field-error {
+    @apply mt-1.5 text-xs text-danger;
+  }
+  .field-hint {
+    @apply mt-1.5 text-xs text-ink-mute;
+  }
+
+  .switch {
+    appearance: none;
+    -webkit-appearance: none;
+    position: relative;
+    flex-shrink: 0;
+    width: 44px;
+    height: 26px;
+    border-radius: 999px;
+    background: #d9d0bd;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .switch::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    transition: transform 0.2s;
+  }
+  .switch:checked {
+    background: #b8924a;
+  }
+  .switch:checked::after {
+    transform: translateX(18px);
+  }
+
+  /* ---------- Surfaces ---------- */
+  .card {
+    @apply rounded-card border border-line bg-white shadow-soft;
+  }
+  .card-pad {
+    @apply p-5 sm:p-6;
+  }
+  .eyebrow {
+    @apply text-[11px] font-semibold uppercase tracking-[.18em] text-gold-600;
+  }
+  .gold-rule {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #D9BF86, transparent);
+  }
+
+  /* ---------- Chips / badges ---------- */
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium;
+  }
+
+  /* ---------- Tables ---------- */
+  .table-wrap {
+    @apply overflow-x-auto;
+  }
+  .tbl {
+    @apply w-full text-left text-sm;
+  }
+  .tbl th {
+    @apply whitespace-nowrap border-b border-line bg-cream/60 px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-ink-mute;
+  }
+  .tbl td {
+    @apply border-b border-line/70 px-4 py-3.5 align-middle text-ink;
+  }
+  .tbl tbody tr:last-child td {
+    @apply border-b-0;
+  }
+  .tbl tbody tr:hover td {
+    @apply bg-ivory;
+  }
+
+  /* ---------- Loading ---------- */
+  .skeleton {
+    @apply relative overflow-hidden rounded-lg bg-cream;
+  }
+  .skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .7), transparent);
+    animation: shimmer 1.4s infinite;
+  }
+  .spinner {
+    @apply inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-r-transparent;
+  }
+
+  /* Page entrance */
+  .page-enter {
+    @apply animate-fade-up;
+  }
+}
+
+@layer utilities {
+  .safe-bottom {
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

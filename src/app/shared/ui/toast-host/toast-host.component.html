@@ -1,0 +1,13 @@
+<div class="toast-stack" role="status" aria-live="polite">
+  @for (t of toasts.toasts(); track t.id) {
+    <div class="toast" [class.toast-success]="t.kind === 'success'" [class.toast-error]="t.kind === 'error'" [class.toast-info]="t.kind === 'info'">
+      <span class="toast-icon">
+        <app-icon [name]="t.kind === 'success' ? 'check' : t.kind === 'error' ? 'alert' : 'info'" [size]="16" [strokeWidth]="2.2" />
+      </span>
+      <p class="flex-1 text-sm leading-snug">{{ t.message }}</p>
+      <button type="button" class="opacity-60 transition hover:opacity-100" (click)="toasts.dismiss(t.id)" aria-label="Dismiss notification">
+        <app-icon name="x" [size]="16" />
+      </button>
+    </div>
+  }
+</div>

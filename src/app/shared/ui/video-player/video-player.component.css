@@ -1,0 +1,118 @@
+:host {
+  display: block;
+}
+
+.player {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 12px;
+  outline-offset: 2px;
+}
+
+.player:fullscreen {
+  border-radius: 0;
+  aspect-ratio: auto;
+}
+
+.center-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.big-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  background: rgba(251, 248, 242, 0.92);
+  color: #2b2620;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  transition: transform 0.2s;
+}
+.big-play:hover {
+  transform: translate(-50%, -50%) scale(1.06);
+}
+
+.controls {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 28px 12px 8px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.65), transparent);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.player:hover .controls,
+.player:focus-within .controls,
+.player:fullscreen .controls {
+  opacity: 1;
+}
+@media (hover: none) {
+  .controls { opacity: 1; }
+}
+
+.ctl {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  color: #fff;
+  transition: background 0.15s;
+}
+.ctl:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.time {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: rgba(255, 255, 255, 0.9);
+  margin-left: 4px;
+}
+
+.seek,
+.vol {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.3);
+  cursor: pointer;
+}
+.seek {
+  display: block;
+  width: 100%;
+  margin-bottom: 4px;
+  background: linear-gradient(to right, #d9bf86 var(--pct, 0%), rgba(255, 255, 255, 0.3) var(--pct, 0%));
+}
+.vol {
+  width: 72px;
+}
+.seek::-webkit-slider-thumb,
+.vol::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: #fff;
+}
+.seek::-moz-range-thumb,
+.vol::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+}

@@ -1,0 +1,18 @@
+<app-modal
+  [open]="confirm.state() !== null"
+  [title]="confirm.state()?.title ?? ''"
+  size="sm"
+  (closed)="confirm.answer(false)"
+>
+  <p class="text-sm leading-relaxed text-ink-soft">{{ confirm.state()?.message }}</p>
+  <div modal-footer class="flex justify-end gap-2">
+    <button type="button" class="btn-secondary" (click)="confirm.answer(false)">Cancel</button>
+    <button
+      type="button"
+      [class]="confirm.state()?.danger ? 'btn-danger' : 'btn-primary'"
+      (click)="confirm.answer(true)"
+    >
+      {{ confirm.state()?.confirmLabel ?? 'Confirm' }}
+    </button>
+  </div>
+</app-modal>

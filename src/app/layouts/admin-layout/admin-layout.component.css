@@ -1,0 +1,123 @@
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  width: 264px;
+  flex-shrink: 0;
+  flex-direction: column;
+  border-right: 1px solid #e6dcc8;
+  background: linear-gradient(180deg, #fffdf8 0%, #f8f2e6 100%);
+}
+
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 10px;
+  padding: 11px 14px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #5e564b;
+  transition: background 0.15s, color 0.15s;
+  text-align: left;
+}
+.nav-link:hover {
+  background: rgba(184, 146, 74, 0.1);
+  color: #2b2620;
+}
+.nav-active {
+  background: #fff;
+  color: #2b2620;
+  box-shadow: 0 1px 2px rgba(43, 38, 32, 0.06), inset 3px 0 0 #b8924a;
+}
+.nav-active app-icon {
+  color: #9a773a;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: #f3e8c9;
+  color: #7a5e2e;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid #e6dcc8;
+  background: rgba(251, 248, 242, 0.92);
+  backdrop-filter: blur(10px);
+}
+
+.menu {
+  position: absolute;
+  right: 0;
+  top: 46px;
+  z-index: 50;
+  min-width: 200px;
+  padding: 6px;
+  border: 1px solid #e6dcc8;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 16px 40px -16px rgba(43, 38, 32, 0.4);
+}
+.menu-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-size: 14px;
+  color: #2b2620;
+}
+.menu-item:hover {
+  background: #f5efe3;
+}
+
+.drawer {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: flex;
+  width: min(300px, 86vw);
+  flex-direction: column;
+  background: #fffdf8;
+  box-shadow: 20px 0 50px -20px rgba(43, 38, 32, 0.45);
+  animation: drawer-in 0.22s ease-out both;
+}
+@keyframes drawer-in {
+  from { transform: translateX(-24px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+.mock-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 16px;
+  border-bottom: 1px solid #ecdcae;
+  background: #fbf3dc;
+  color: #7a5e2e;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.mock-banner app-icon {
+  margin-top: 1px;
+}
+
+/* Tailwind's lg:hidden cannot beat this component rule, so hide explicitly. */
+@media (min-width: 1024px) {
+  .topbar { display: none; }
+}

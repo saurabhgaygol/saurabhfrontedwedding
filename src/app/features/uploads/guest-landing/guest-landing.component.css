@@ -1,0 +1,11 @@
+.hero {
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-scrim {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to top, rgba(32, 27, 22, 0.82) 0%, rgba(32, 27, 22, 0.45) 45%, rgba(32, 27, 22, 0.1) 100%);
+}

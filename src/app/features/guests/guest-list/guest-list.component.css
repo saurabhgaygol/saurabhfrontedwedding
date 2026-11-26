@@ -1,0 +1,23 @@
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 26px 16px;
+  border: 1.5px dashed #d9bf86;
+  border-radius: 12px;
+  background: #fbf8f2;
+  color: #7a5e2e;
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.dropzone:hover,
+.dropzone:focus-within {
+  background: #faf5e8;
+  border-color: #b8924a;
+}
+.dropzone-has {
+  border-style: solid;
+  background: #faf5e8;
+}

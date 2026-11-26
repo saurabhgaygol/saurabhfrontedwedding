@@ -1,0 +1,77 @@
+@if (wedding(); as w) {
+  <div class="grid gap-6 lg:grid-cols-[minmax(0,380px)_1fr]">
+    <!-- ============ QR card ============ -->
+    <section class="card card-pad text-center print-area">
+      <p class="eyebrow">Scan to share memories</p>
+      <h2 class="mt-2 font-display text-[34px] font-semibold leading-none">{{ w.name }}</h2>
+      <p class="mt-1.5 text-sm text-ink-soft">{{ w.date | date: 'd MMM y' }}</p>
+
+      <div class="qr-frame mx-auto mt-6">
+        <app-qr-code [value]="base()" [size]="236" [label]="'QR code for ' + w.name" />
+      </div>
+      <p class="mt-4 break-all text-xs text-ink-mute">{{ base() }}</p>
+
+      <div class="no-print mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
+        <button type="button" class="btn-primary" (click)="downloadQr()">
+          <app-icon name="download" [size]="16" /> Download PNG
+        </button>
+        <button type="button" class="btn-secondary" (click)="print()">Print</button>
+      </div>
+    </section>
+
+    <div class="space-y-6">
+      <!-- ============ Links ============ -->
+      <section class="card card-pad">
+        <h2 class="text-2xl font-semibold">Shareable links</h2>
+        <ul class="mt-4 divide-y divide-line/70">
+          @for (l of links(); track l.label) {
+            <li class="flex flex-col gap-2 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+              <div class="min-w-0">
+                <p class="text-sm font-medium">{{ l.label }}</p>
+                <p class="text-xs text-ink-mute">{{ l.hint }}</p>
+                <p class="mt-1 truncate text-[13px] text-ink-soft">{{ l.url }}</p>
+              </div>
+              <button type="button" class="btn-secondary btn-sm self-start sm:self-center" (click)="copy(l.url)">
+                <app-icon name="copy" [size]="14" /> Copy
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+
+      <!-- ============ Access summary ============ -->
+      <section class="card card-pad">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 class="text-2xl font-semibold">Who can get in</h2>
+            <p class="mt-1 text-sm text-ink-soft">Change these rules in the wedding settings.</p>
+          </div>
+          <a [routerLink]="['/admin/weddings', w.id, 'edit']" class="btn-secondary btn-sm">Edit rules</a>
+        </div>
+
+        <ul class="mt-5 space-y-3 text-sm">
+          <li class="flex items-start gap-3">
+            <span class="mt-0.5 text-gold-600"><app-icon [name]="w.accessMode === 'ADMIN_ONLY' ? 'lock' : 'globe'" [size]="18" /></span>
+            <span>
+              @switch (w.accessMode) {
+                @case ('ANYONE_WITH_LINK') { <strong class="font-medium">Anyone with the QR or link</strong> can open the page and upload. Best for open weddings. }
+                @case ('PRIVATE_INVITE') { <strong class="font-medium">Invitation only.</strong> Guests need their personal link from the Guests tab. }
+                @case ('ADMIN_ONLY') { <strong class="font-medium">Admin only.</strong> Guests cannot open this wedding yet. }
+              }
+            </span>
+          </li>
+          <li class="flex items-start gap-3">
+            <span class="mt-0.5 text-gold-600"><app-icon name="shield" [size]="18" /></span>
+            <span>
+              {{ w.requireModeration ? 'New uploads wait for your approval before anyone else can see them.' : 'New uploads are published immediately.' }}
+            </span>
+          </li>
+          <li class="flex items-start gap-3">
+            <span class="mt-0.5 text-gold-600"><app-icon name="clock" [size]="18" /></span>
+            <span>Guest links can expire. Manage expiry per guest in the Guests tab.</span>
+          </li>
+        </ul>
+      </section>
+    </div>
+  </div>
+}

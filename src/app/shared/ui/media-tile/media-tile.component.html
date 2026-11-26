@@ -1,0 +1,32 @@
+<div class="tile" [class.tile-selected]="selected()" [style.aspect-ratio]="aspect()">
+  @if (media().thumbnailUrl) {
+    <img [src]="media().thumbnailUrl" [alt]="media().fileName" loading="lazy" decoding="async" class="h-full w-full object-cover" />
+  } @else {
+    <div class="placeholder" [style.background]="background()">
+      <app-icon [name]="media().type === 'VIDEO' ? 'film' : 'camera'" [size]="26" [strokeWidth]="1.2" />
+    </div>
+  }
+
+  @if (media().type === 'VIDEO') {
+    <span class="badge-corner">
+      <app-icon name="play" [size]="11" [strokeWidth]="2.4" />
+      {{ media().durationSeconds | duration }}
+    </span>
+  }
+
+  @if (showStatus() && media().uploadStatus === 'FAILED') {
+    <span class="status status-danger">Failed</span>
+  } @else if (showStatus() && media().moderationStatus === 'PENDING') {
+    <span class="status status-warn">Pending</span>
+  } @else if (showStatus() && media().moderationStatus === 'REJECTED') {
+    <span class="status status-danger">Rejected</span>
+  }
+
+  @if (selectable()) {
+    <span class="check" [class.check-on]="selected()" aria-hidden="true">
+      @if (selected()) {
+        <app-icon name="check" [size]="14" [strokeWidth]="3" />
+      }
+    </span>
+  }
+</div>

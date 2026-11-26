@@ -1,0 +1,30 @@
+:host {
+  display: inline-flex;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  background: #f1ece0;
+  color: #5e564b;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.badge[data-tone='ok'] { background: #e4efe6; color: #3f6a4a; }
+.badge[data-tone='warn'] { background: #fbefd9; color: #9c6a14; }
+.badge[data-tone='danger'] { background: #f7e4e1; color: #a03b30; }
+.badge[data-tone='info'] { background: #e3ebf3; color: #3d5f80; }
+.badge[data-tone='gold'] { background: #f3e8c9; color: #7a5e2e; }

@@ -1,0 +1,204 @@
+<div [class.page-enter]="!scopedWeddingId()">
+  @if (scopedWeddingId() === null) {
+    <app-page-header
+      eyebrow="Library"
+      title="Media library"
+      subtitle="Every guest upload across all weddings. Review, approve and organise from one place."
+    />
+  } @else {
+    <div class="mb-5">
+      <h2 class="text-3xl font-semibold">Media</h2>
+      <p class="mt-1 text-sm text-ink-soft">Photos and videos uploaded for {{ scopedWedding()?.name }}.</p>
+    </div>
+  }
+
+  <!-- ============ Toolbar ============ -->
+  <div class="card mb-5 p-3.5 sm:p-4">
+    <div class="flex flex-col gap-3">
+      <div class="relative w-full lg:max-w-sm">
+        <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-mute"><app-icon name="search" [size]="17" /></span>
+        <input class="input pl-10" type="search" placeholder="Search file name" [value]="searchText()" (input)="onSearch($event)" aria-label="Search files by name" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+        @if (scopedWeddingId() === null) {
+          <select class="input" aria-label="Wedding" (change)="weddingFilter.set(numberOrNull($event))">
+            <option value="">All weddings</option>
+            @for (w of weddingOptions(); track w.id) {
+              <option [value]="w.id" [selected]="weddingFilter() === w.id">{{ w.name }}</option>
+            }
+          </select>
+        }
+        <select class="input" aria-label="Event" [disabled]="eventOptions().length === 0" (change)="eventFilter.set(numberOrNull($event))">
+          <option value="">All events</option>
+          @for (e of eventOptions(); track e.id) {
+            <option [value]="e.id" [selected]="eventFilter() === e.id">{{ e.name }}</option>
+          }
+        </select>
+        <select class="input" aria-label="Guest" [disabled]="guestOptions().length === 0" (change)="guestFilter.set(numberOrNull($event))">
+          <option value="">All guests</option>
+          @for (g of guestOptions(); track g.id) {
+            <option [value]="g.id" [selected]="guestFilter() === g.id">{{ g.name }}</option>
+          }
+        </select>
+        <select class="input" aria-label="Type" (change)="typeFilter.set($any($event.target).value || null)">
+          <option value="">Photos &amp; videos</option>
+          <option value="PHOTO" [selected]="typeFilter() === 'PHOTO'">Photos</option>
+          <option value="VIDEO" [selected]="typeFilter() === 'VIDEO'">Videos</option>
+        </select>
+        <select class="input" aria-label="Moderation status" (change)="moderationFilter.set($any($event.target).value || null)">
+          <option value="">Any status</option>
+          <option value="PENDING" [selected]="moderationFilter() === 'PENDING'">Pending</option>
+          <option value="APPROVED" [selected]="moderationFilter() === 'APPROVED'">Approved</option>
+          <option value="REJECTED" [selected]="moderationFilter() === 'REJECTED'">Rejected</option>
+        </select>
+        <select class="input" aria-label="Sort" (change)="sort.set($any($event.target).value)">
+          <option value="NEWEST">Newest first</option>
+          <option value="OLDEST">Oldest first</option>
+          <option value="LARGEST">Largest first</option>
+          <option value="NAME">File name</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-3">
+      <p class="text-sm text-ink-soft">
+        <strong class="font-semibold text-ink">{{ page().total }}</strong>
+        {{ showTrash() ? 'in trash' : page().total === 1 ? 'file' : 'files' }}
+        @if (activeFilterCount() > 0) {
+          · <button type="button" class="font-medium text-gold-600 hover:text-gold-700" (click)="clearFilters()">Clear {{ activeFilterCount() }} filters</button>
+        }
+      </p>
+      <div class="flex gap-2">
+        <button type="button" class="btn-ghost btn-sm" [class.!bg-cream]="showTrash()" (click)="showTrash.set(!showTrash()); clearSelection()">
+          <app-icon name="trash" [size]="15" /> {{ showTrash() ? 'Back to library' : 'Trash' }}
+        </button>
+        <button type="button" class="btn-secondary btn-sm" [class.!border-gold-400]="selectMode()" (click)="toggleSelectMode()">
+          <app-icon name="check" [size]="15" /> {{ selectMode() ? 'Cancel selection' : 'Select' }}
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ Bulk action bar ============ -->
+  @if (selectMode()) {
+    <div class="bulk-bar" role="toolbar" aria-label="Bulk actions">
+      <span class="text-sm font-medium">{{ selectedCount() }} selected</span>
+      <button type="button" class="btn-ghost btn-sm !text-ivory/80 hover:!bg-white/10" (click)="selectAllLoaded()">Select loaded</button>
+      <span class="hidden flex-1 sm:block"></span>
+      @if (!showTrash()) {
+        <button type="button" class="bulk-btn" [disabled]="!selectedCount() || busy()" (click)="moderate([...selected()], 'APPROVED')"><app-icon name="check" [size]="15" /> Approve</button>
+        <button type="button" class="bulk-btn" [disabled]="!selectedCount() || busy()" (click)="moderate([...selected()], 'REJECTED')"><app-icon name="x" [size]="15" /> Reject</button>
+        <button type="button" class="bulk-btn" [disabled]="!selectedCount()" (click)="downloadItems([...selected()])"><app-icon name="download" [size]="15" /> Download</button>
+        <button type="button" class="bulk-btn bulk-danger" [disabled]="!selectedCount() || busy()" (click)="deleteItems([...selected()])"><app-icon name="trash" [size]="15" /> Delete</button>
+      } @else {
+        <button type="button" class="bulk-btn" [disabled]="!selectedCount() || busy()" (click)="restoreItems([...selected()])"><app-icon name="retry" [size]="15" /> Restore</button>
+      }
+    </div>
+  }
+
+  <!-- ============ Grid ============ -->
+  @if (!ready()) {
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
+      @for (i of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]; track i) {
+        <div class="skeleton aspect-square"></div>
+      }
+    </div>
+  } @else if (items().length === 0) {
+    <div class="card">
+      <app-empty-state
+        [icon]="showTrash() ? 'trash' : 'image'"
+        [title]="showTrash() ? 'Trash is empty' : activeFilterCount() ? 'Nothing matches these filters' : 'No uploads yet'"
+        [message]="showTrash() ? 'Deleted files appear here and can be restored.' : activeFilterCount() ? 'Try removing a filter.' : 'Photos and videos will appear here as guests upload them.'"
+      >
+        @if (activeFilterCount()) {
+          <button type="button" class="btn-secondary" (click)="clearFilters()">Clear filters</button>
+        }
+      </app-empty-state>
+    </div>
+  } @else {
+    <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-4 xl:grid-cols-6">
+      @for (m of items(); track m.id; let i = $index) {
+        <button
+          type="button"
+          class="block w-full text-left"
+          (click)="open(m, i)"
+          [attr.aria-label]="(m.type === 'VIDEO' ? 'Video ' : 'Photo ') + m.fileName"
+          [attr.aria-pressed]="selectMode() ? selected().has(m.id) : null"
+        >
+          <app-media-tile [media]="m" aspect="1 / 1" [selectable]="selectMode()" [selected]="selected().has(m.id)" [showStatus]="true" />
+        </button>
+      }
+    </div>
+
+    <div #sentinel class="h-px"></div>
+
+    @if (page().hasMore) {
+      <div class="mt-6 flex justify-center">
+        <button type="button" class="btn-secondary" (click)="loadMore()">Load more · {{ page().total - items().length }} remaining</button>
+      </div>
+    } @else if (items().length > 24) {
+      <p class="mt-6 text-center text-xs text-ink-mute">You have reached the end.</p>
+    }
+  }
+</div>
+
+<!-- ============ Lightbox ============ -->
+<app-modal [open]="current() !== null" size="xl" (closed)="closeLightbox()">
+  @if (current(); as m) {
+    <div class="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
+      <div class="relative">
+        @if (m.type === 'VIDEO') {
+          <app-video-player [src]="null" [background]="currentBackground()" />
+        } @else {
+          <div class="viewer" [style.background]="currentBackground()">
+            @if (m.thumbnailUrl) {
+              <img [src]="m.thumbnailUrl" [alt]="m.fileName" class="h-full w-full object-contain" />
+            } @else {
+              <div class="flex h-full flex-col items-center justify-center gap-2 text-ink/40">
+                <app-icon name="camera" [size]="44" [strokeWidth]="1.1" />
+                <span class="text-xs">Preview appears here once photo storage is connected</span>
+              </div>
+            }
+          </div>
+        }
+        <button type="button" class="nav-btn left-2" (click)="step(-1)" [disabled]="lightboxIndex() === 0" aria-label="Previous"><app-icon name="chevron-left" /></button>
+        <button type="button" class="nav-btn right-2" (click)="step(1)" aria-label="Next"><app-icon name="chevron-right" /></button>
+      </div>
+
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <app-status-badge [status]="m.moderationStatus" />
+          @if (m.uploadStatus !== 'COMPLETED') { <app-status-badge [status]="m.uploadStatus" /> }
+        </div>
+        <h3 class="mt-3 break-all font-display text-2xl font-semibold leading-tight">{{ m.fileName }}</h3>
+
+        <dl class="mt-4 space-y-3 text-sm">
+          @if (scopedWeddingId() === null) {
+            <div class="flex justify-between gap-4"><dt class="text-ink-mute">Wedding</dt><dd class="text-right font-medium">{{ weddingName(m.weddingId) }}</dd></div>
+          }
+          <div class="flex justify-between gap-4"><dt class="text-ink-mute">Event</dt><dd class="text-right font-medium">{{ eventName(m.eventId) }}</dd></div>
+          <div class="flex justify-between gap-4"><dt class="text-ink-mute">Uploaded by</dt><dd class="text-right font-medium">{{ guestName(m.guestId) }}</dd></div>
+          <div class="flex justify-between gap-4"><dt class="text-ink-mute">Uploaded</dt><dd class="text-right font-medium">{{ m.createdAt | timeAgo }}</dd></div>
+          <div class="flex justify-between gap-4"><dt class="text-ink-mute">Size</dt><dd class="text-right font-medium">{{ m.sizeBytes | fileSize }}</dd></div>
+          @if (m.width) { <div class="flex justify-between gap-4"><dt class="text-ink-mute">Dimensions</dt><dd class="text-right font-medium">{{ m.width }} × {{ m.height }}</dd></div> }
+          @if (m.durationSeconds) { <div class="flex justify-between gap-4"><dt class="text-ink-mute">Duration</dt><dd class="text-right font-medium">{{ m.durationSeconds | duration }}</dd></div> }
+          <div class="flex justify-between gap-4"><dt class="text-ink-mute">Type</dt><dd class="text-right font-medium">{{ m.mimeType }}</dd></div>
+        </dl>
+
+        <div class="gold-rule my-5"></div>
+
+        <div class="grid grid-cols-2 gap-2">
+          @if (!m.deleted) {
+            <button type="button" class="btn-primary" [disabled]="busy() || m.moderationStatus === 'APPROVED'" (click)="moderate([m.id], 'APPROVED')"><app-icon name="check" [size]="16" /> Approve</button>
+            <button type="button" class="btn-secondary" [disabled]="busy() || m.moderationStatus === 'REJECTED'" (click)="moderate([m.id], 'REJECTED')"><app-icon name="x" [size]="16" /> Reject</button>
+            <button type="button" class="btn-secondary" (click)="downloadItems([m.id])"><app-icon name="download" [size]="16" /> Download</button>
+            <button type="button" class="btn-secondary !text-danger" [disabled]="busy()" (click)="deleteItems([m.id])"><app-icon name="trash" [size]="16" /> Delete</button>
+          } @else {
+            <button type="button" class="btn-primary col-span-2" [disabled]="busy()" (click)="restoreItems([m.id])"><app-icon name="retry" [size]="16" /> Restore</button>
+          }
+        </div>
+      </div>
+    </div>
+  }
+</app-modal>

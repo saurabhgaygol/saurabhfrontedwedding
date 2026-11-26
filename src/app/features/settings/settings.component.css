@@ -1,0 +1,11 @@
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 16px;
+  border: 1px solid #e6dcc8;
+  border-radius: 12px;
+  background: #fbf8f2;
+  cursor: pointer;
+}

@@ -1,0 +1,72 @@
+@if (!ready()) {
+  <div class="space-y-4">
+    <div class="skeleton h-44 w-full"></div>
+    <div class="skeleton h-12 w-full max-w-lg"></div>
+    <div class="skeleton h-72 w-full"></div>
+  </div>
+} @else if (wedding(); as w) {
+  <div class="page-enter">
+    <a routerLink="/admin/weddings" class="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-ink-soft hover:text-ink">
+      <app-icon name="arrow-left" [size]="16" /> All weddings
+    </a>
+
+    <!-- ============ Hero ============ -->
+    <section class="hero card overflow-hidden">
+      <div class="hero-cover" [style.background]="cover()">
+        @if (w.coverUrl) {
+          <img [src]="w.coverUrl" [alt]="w.name + ' cover'" class="h-full w-full object-cover" />
+        }
+        <div class="hero-fade"></div>
+      </div>
+      <div class="relative px-5 pb-5 sm:px-8 sm:pb-7">
+        <div class="-mt-12 flex flex-col gap-4 sm:-mt-14 sm:flex-row sm:items-end sm:justify-between">
+          <div class="min-w-0">
+            <app-status-badge [status]="w.status" />
+            <h1 class="mt-2 text-[38px] font-semibold leading-none sm:text-5xl">{{ w.name }}</h1>
+            <p class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-soft">
+              <span class="inline-flex items-center gap-1.5"><app-icon name="calendar" [size]="15" /> {{ w.date | date: 'd MMM y' }}</span>
+              <span class="inline-flex items-center gap-1.5"><app-icon name="map-pin" [size]="15" /> {{ w.location }}</span>
+            </p>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <a [routerLink]="['/admin/weddings', w.id, 'edit']" class="btn-secondary">
+              <app-icon name="edit" [size]="16" /> Edit
+            </a>
+            <div class="relative">
+              <button type="button" class="btn-primary" [disabled]="busy()" (click)="menuOpen.set(!menuOpen())" aria-haspopup="menu" [attr.aria-expanded]="menuOpen()">
+                Status <app-icon name="chevron-down" [size]="15" />
+              </button>
+              @if (menuOpen()) {
+                <div class="menu" role="menu">
+                  @for (a of actions(); track a.status) {
+                    <button type="button" role="menuitem" class="menu-item" [class.menu-danger]="a.danger" (click)="runAction(a)">{{ a.label }}</button>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- ============ Tabs ============ -->
+        <nav class="tabs mt-6" aria-label="Wedding sections">
+          @for (t of tabs; track t.path) {
+            <a [routerLink]="t.path" routerLinkActive="tab-active" class="tab">
+              <app-icon [name]="t.icon" [size]="16" /> {{ t.label }}
+            </a>
+          }
+        </nav>
+      </div>
+    </section>
+
+    <div class="mt-6">
+      <router-outlet />
+    </div>
+  </div>
+} @else {
+  <div class="card">
+    <app-empty-state icon="heart" title="Wedding not found" message="It may have been removed, or the link is incorrect.">
+      <a routerLink="/admin/weddings" class="btn-primary">Back to weddings</a>
+    </app-empty-state>
+  </div>
+}

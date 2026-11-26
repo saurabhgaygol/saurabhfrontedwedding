@@ -1,0 +1,1 @@
+import{H as T,b as E,pt as ge,v as Ch}from"./main-YDQOUNS3.js";function w(t){t||(t=E(ge));let i=new T(e=>{if(t.destroyed){e.next();return}return t.onDestroy(e.next.bind(e))});return e=>e.pipe(Ch(i))}export{w as t};

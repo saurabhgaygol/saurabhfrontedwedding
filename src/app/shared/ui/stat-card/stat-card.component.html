@@ -1,0 +1,20 @@
+<div class="card stat flex items-start gap-3.5 p-4 sm:p-5">
+  <span
+    class="stat-icon"
+    [class.stat-icon-warn]="tone() === 'warn'"
+    [class.stat-icon-danger]="tone() === 'danger'"
+  >
+    <app-icon [name]="icon()" [size]="20" />
+  </span>
+  <div class="min-w-0 flex-1">
+    <p class="truncate text-[12px] font-medium uppercase tracking-wider text-ink-mute">{{ label() }}</p>
+    @if (loading()) {
+      <div class="skeleton mt-2 h-7 w-20"></div>
+    } @else {
+      <p class="mt-1 font-display text-[28px] font-semibold leading-none">{{ value() }}</p>
+    }
+    @if (hint()) {
+      <p class="mt-1.5 truncate text-xs text-ink-mute">{{ hint() }}</p>
+    }
+  </div>
+</div>

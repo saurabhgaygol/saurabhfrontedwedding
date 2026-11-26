@@ -1,0 +1,15 @@
+@if (frameUrl(); as url) {
+  <iframe
+    class="luxe-frame"
+    [src]="url"
+    title="Wedding gallery"
+    allow="camera; fullscreen; web-share"
+    referrerpolicy="same-origin"
+  ></iframe>
+} @else if (result().state === 'LOADING') {
+  <main class="luxe-wait"><span class="spinner h-7 w-7 text-gold-500"></span></main>
+} @else {
+  <div class="flex min-h-screen flex-col bg-ivory">
+    <app-access-state [state]="result().state" />
+  </div>
+}

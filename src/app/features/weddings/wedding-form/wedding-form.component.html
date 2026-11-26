@@ -1,0 +1,221 @@
+<div class="page-enter">
+  <a routerLink="/admin/weddings"
+    class="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-ink-soft hover:text-ink">
+    <app-icon name="arrow-left" [size]="16" /> All weddings
+  </a>
+
+  <app-page-header [eyebrow]="isEdit() ? 'Edit wedding' : 'New wedding'"
+    [title]="isEdit() ? 'Wedding details' : 'Create a wedding'"
+    subtitle="These details appear on the guest page. You can change them any time." />
+
+  @if (notFound()) {
+  <div class="card card-pad text-center">
+    <p class="font-display text-2xl">Wedding not found</p>
+    <a routerLink="/admin/weddings" class="btn-secondary mt-4">Back to weddings</a>
+  </div>
+  } @else {
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
+    <div class="space-y-6">
+      <!-- ============ Couple & basics ============ -->
+      <section class="card card-pad" aria-labelledby="basics">
+        <h2 id="basics" class="text-2xl font-semibold">The couple</h2>
+        <div class="mt-5 grid gap-4 sm:grid-cols-2">
+          <div>
+            <label class="label" for="groomName">Groom's name</label>
+            <input id="groomName" class="input" formControlName="groomName" autocomplete="off"
+              placeholder="e.g. Saurabh" />
+            @if (form.controls.groomName.touched && form.controls.groomName.invalid) {
+            <p class="field-error">Enter the groom's name.</p>
+            }
+          </div>
+          <div>
+            <label class="label" for="brideName">Bride's name</label>
+            <input id="brideName" class="input" formControlName="brideName" autocomplete="off"
+              placeholder="e.g. Prachi" />
+            @if (form.controls.brideName.touched && form.controls.brideName.invalid) {
+            <p class="field-error">Enter the bride's name.</p>
+            }
+          </div>
+          <div class="sm:col-span-2">
+            <label class="label" for="name">Wedding title</label>
+            <input id="name" class="input" formControlName="name" autocomplete="off" placeholder="Saurabh & Prachi" />
+            @if (form.controls.name.touched && form.controls.name.invalid) {
+            <p class="field-error">Give the wedding a title.</p>
+            }
+          </div>
+          <div>
+            <label class="label" for="date">Wedding date</label>
+            <input id="date" class="input" type="date" formControlName="date" />
+            @if (form.controls.date.touched && form.controls.date.invalid) {
+            <p class="field-error">Choose the wedding date.</p>
+            }
+          </div>
+          <div>
+            <label class="label" for="location">Location</label>
+            <input id="location" class="input" formControlName="location" autocomplete="off"
+              placeholder="Venue, city" />
+            @if (form.controls.location.touched && form.controls.location.invalid) {
+            <p class="field-error">Enter the venue or city.</p>
+            }
+          </div>
+          <div class="sm:col-span-2">
+            <label class="label" for="description">Description <span
+                class="font-normal text-ink-mute">(optional)</span></label>
+            <textarea id="description" class="input" formControlName="description" rows="3"
+              placeholder="A few words shown on the guest welcome page"></textarea>
+            <p class="field-hint">{{ form.controls.description.value.length }}/600</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ Web address ============ -->
+      <section class="card card-pad" aria-labelledby="url">
+        <h2 id="url" class="text-2xl font-semibold">Wedding web address</h2>
+        <p class="mt-1 text-sm text-ink-soft">Used for the guest page, upload page and gallery.</p>
+        <div class="mt-5">
+          <label class="label" for="slug">Custom URL</label>
+          <div class="flex flex-col gap-2 sm:flex-row">
+            <div
+              class="flex min-w-0 flex-1 items-stretch overflow-hidden rounded-lg border border-line bg-white focus-within:border-gold-400 focus-within:ring-2 focus-within:ring-gold-200">
+              <span class="hidden items-center border-r border-line bg-cream px-3 text-[13px] text-ink-mute sm:flex">{{
+                baseUrl }}/w/</span>
+              <input id="slug" class="min-w-0 flex-1 bg-transparent px-3.5 py-2.5 text-sm outline-none"
+                formControlName="slug" (input)="onSlugInput()" autocomplete="off" spellcheck="false" />
+            </div>
+            <button type="button" class="btn-secondary" (click)="regenerateSlug()">
+              <app-icon name="retry" [size]="15" /> Auto-generate
+            </button>
+          </div>
+          @if (form.controls.slug.touched && form.controls.slug.errors) {
+          <p class="field-error">Use 3+ lowercase letters, numbers and single hyphens (for example, saurabh-prachi).</p>
+          } @else if (form.hasError('slugTaken')) {
+          <p class="field-error">This URL is already used by another wedding.</p>
+          } @else {
+          <p class="field-hint">Guests will visit {{ baseUrl }}/w/{{ slugValue() || 'your-url' }}</p>
+          }
+        </div>
+      </section>
+
+      <!-- ============ Access ============ -->
+      <section class="card card-pad" aria-labelledby="access">
+        <h2 id="access" class="text-2xl font-semibold">Guest access</h2>
+
+        <fieldset class="mt-5">
+          <legend class="label">Who can open the wedding page?</legend>
+          <div class="grid gap-2.5">
+            @for (m of accessModes; track m.value) {
+            <label class="choice" [class.choice-on]="form.controls.accessMode.value === m.value">
+              <input type="radio" class="sr-only" formControlName="accessMode" [value]="m.value" />
+              <span class="radio-dot"></span>
+              <span>
+                <span class="block text-sm font-medium">{{ m.label }}</span>
+                <span class="mt-0.5 block text-[13px] text-ink-soft">{{ m.description }}</span>
+              </span>
+            </label>
+            }
+          </div>
+        </fieldset>
+
+        <fieldset class="mt-6">
+          <legend class="label">Who can see the gallery?</legend>
+          <div class="grid gap-2.5">
+            @for (m of galleryModes; track m.value) {
+            <label class="choice" [class.choice-on]="form.controls.galleryVisibility.value === m.value">
+              <input type="radio" class="sr-only" formControlName="galleryVisibility" [value]="m.value" />
+              <span class="radio-dot"></span>
+              <span>
+                <span class="block text-sm font-medium">{{ m.label }}</span>
+                <span class="mt-0.5 block text-[13px] text-ink-soft">{{ m.description }}</span>
+              </span>
+            </label>
+            }
+          </div>
+        </fieldset>
+      </section>
+
+      <!-- ============ Permissions ============ -->
+      <section class="card card-pad" aria-labelledby="perms">
+        <h2 id="perms" class="text-2xl font-semibold">Upload permissions</h2>
+        <div class="mt-4 divide-y divide-line/70">
+          <label class="toggle-row">
+            <span><span class="block text-sm font-medium">Guests can upload photos</span><span
+                class="block text-[13px] text-ink-soft">Master switch for guest uploads.</span></span>
+            <input type="checkbox" class="switch" formControlName="allowGuestUploads" />
+          </label>
+          <label class="toggle-row">
+            <span><span class="block text-sm font-medium">Allow video uploads</span><span
+                class="block text-[13px] text-ink-soft">Videos are stored separately from photos.</span></span>
+            <input type="checkbox" class="switch" formControlName="allowVideoUploads" />
+          </label>
+          <label class="toggle-row">
+            <span><span class="block text-sm font-medium">Review uploads before they appear</span><span
+                class="block text-[13px] text-ink-soft">New uploads wait for approval in the media
+                library.</span></span>
+            <input type="checkbox" class="switch" formControlName="requireModeration" />
+          </label>
+          <label class="toggle-row">
+            <span><span class="block text-sm font-medium">Guests can download</span><span
+                class="block text-[13px] text-ink-soft">Allow downloading approved photos from the
+                gallery.</span></span>
+            <input type="checkbox" class="switch" formControlName="allowGuestDownloads" />
+          </label>
+        </div>
+      </section>
+    </div>
+
+    <!-- ============ Side column ============ -->
+    <div class="space-y-6 xl:sticky xl:top-8 xl:self-start">
+      <section class="card card-pad" aria-labelledby="cover">
+        <h2 id="cover" class="text-2xl font-semibold">Cover image</h2>
+        <div class="cover-box mt-4">
+          @if (coverPreview(); as src) {
+          <img [src]="src" alt="Wedding cover preview" class="h-full w-full object-cover" />
+          } @else {
+          <div class="flex h-full flex-col items-center justify-center gap-2 text-ink-mute">
+            <app-icon name="image" [size]="30" [strokeWidth]="1.3" />
+            <span class="text-xs">No cover selected</span>
+          </div>
+          }
+        </div>
+        <div class="mt-3 flex gap-2">
+          <label class="btn-secondary btn-sm cursor-pointer">
+            <app-icon name="upload" [size]="15" /> {{ coverPreview() ? 'Replace' : 'Choose image' }}
+            <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only"
+              (change)="onCoverSelected($event)" />
+          </label>
+          @if (coverPreview()) {
+          <button type="button" class="btn-ghost btn-sm" (click)="removeCover()">Remove</button>
+          }
+        </div>
+        <p class="field-hint">JPG, PNG or WebP up to 10 MB. Previewed here only until the backend stores it.</p>
+      </section>
+
+      <section class="card card-pad" aria-labelledby="status">
+        <h2 id="status" class="text-2xl font-semibold">Status</h2>
+        <label class="label mt-4" for="statusSelect">Wedding status</label>
+        <select id="statusSelect" class="input" formControlName="status">
+          @for (s of statuses; track s.value) {
+          <option [value]="s.value">{{ s.label }}</option>
+          }
+        </select>
+        <p class="field-hint">Guests can only upload while a wedding is Active.</p>
+      </section>
+
+      @if (error()) {
+      <div class="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-3 text-sm text-danger"
+        role="alert">
+        <app-icon name="alert" [size]="16" /> <span>{{ error() }}</span>
+      </div>
+      }
+
+      <div class="flex gap-2">
+        <a routerLink="/admin/weddings" class="btn-secondary flex-1">Cancel</a>
+        <button type="submit" class="btn-primary flex-1" [disabled]="saving()">
+          @if (saving()) { <span class="spinner"></span> Saving… } @else { {{ isEdit() ? 'Save changes' : 'Create
+          wedding' }} }
+        </button>
+      </div>
+    </div>
+  </form>
+  }
+</div>

@@ -1,0 +1,20 @@
+:host {
+  display: block;
+}
+
+.luxe-frame {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #fdfcf8;
+}
+
+.luxe-wait {
+  display: flex;
+  min-height: 100vh;
+  align-items: center;
+  justify-content: center;
+  background: #fdfcf8;
+}

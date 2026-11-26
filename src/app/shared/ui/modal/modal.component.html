@@ -1,0 +1,36 @@
+<dialog
+  #dialog
+  class="modal"
+  [class.modal-sm]="size() === 'sm'"
+  [class.modal-md]="size() === 'md'"
+  [class.modal-lg]="size() === 'lg'"
+  [class.modal-xl]="size() === 'xl'"
+  [class.modal-full]="size() === 'full'"
+  (cancel)="onCancel($event)"
+  (click)="onBackdropClick($event)"
+  [attr.aria-label]="title() || 'Dialog'"
+>
+  @if (open()) {
+    <div class="flex max-h-[inherit] flex-col">
+      @if (title()) {
+        <header class="flex items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-6">
+          <div class="min-w-0">
+            <h2 class="font-display text-2xl font-semibold leading-tight">{{ title() }}</h2>
+            @if (subtitle()) {
+              <p class="mt-0.5 text-sm text-ink-soft">{{ subtitle() }}</p>
+            }
+          </div>
+          <button type="button" class="btn-icon -mr-2 -mt-1" (click)="requestClose()" aria-label="Close dialog">
+            <app-icon name="x" />
+          </button>
+        </header>
+      }
+      <div class="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
+        <ng-content />
+      </div>
+      <footer class="modal-footer empty:hidden border-t border-line bg-ivory/70 px-5 py-3.5 sm:px-6">
+        <ng-content select="[modal-footer]" />
+      </footer>
+    </div>
+  }
+</dialog>

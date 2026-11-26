@@ -1,0 +1,14 @@
+<header class="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
+  <div class="min-w-0">
+    @if (eyebrow()) {
+      <p class="eyebrow mb-1.5">{{ eyebrow() }}</p>
+    }
+    <h1 class="text-[34px] font-semibold leading-[1.05] sm:text-[40px]">{{ title() }}</h1>
+    @if (subtitle()) {
+      <p class="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft">{{ subtitle() }}</p>
+    }
+  </div>
+  <div class="flex flex-wrap items-center gap-2">
+    <ng-content />
+  </div>
+</header>

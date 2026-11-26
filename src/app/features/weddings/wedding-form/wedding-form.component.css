@@ -1,0 +1,60 @@
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #e6dcc8;
+  border-radius: 12px;
+  background: #fff;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.choice:hover {
+  border-color: #d9bf86;
+}
+.choice-on {
+  border-color: #b8924a;
+  background: #faf5e8;
+}
+.choice:focus-within {
+  outline: 2px solid #b8924a;
+  outline-offset: 2px;
+}
+
+.radio-dot {
+  position: relative;
+  flex-shrink: 0;
+  margin-top: 3px;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid #c9bda4;
+  border-radius: 999px;
+  background: #fff;
+}
+.choice-on .radio-dot {
+  border-color: #b8924a;
+}
+.choice-on .radio-dot::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 999px;
+  background: #b8924a;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  cursor: pointer;
+}
+
+.cover-box {
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border: 1px dashed #d9bf86;
+  border-radius: 12px;
+  background: #fbf8f2;
+}

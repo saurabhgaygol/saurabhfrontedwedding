@@ -1,0 +1,25 @@
+:host {
+  display: block;
+}
+
+.stat {
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.stat:hover {
+  border-color: #d9bf86;
+}
+
+.stat-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: #faf5e8;
+  color: #9a773a;
+}
+
+.stat-icon-warn { background: #fbefd9; color: #c58a2b; }
+.stat-icon-danger { background: #f7e4e1; color: #b5483d; }

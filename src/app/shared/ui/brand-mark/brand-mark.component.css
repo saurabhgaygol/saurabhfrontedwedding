@@ -1,0 +1,43 @@
+:host {
+  display: inline-block;
+}
+
+.mono {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid #b8924a;
+  border-radius: 999px;
+  color: #9a773a;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1;
+  padding-bottom: 2px;
+}
+.mono-light {
+  border-color: #d9bf86;
+  color: #e7d3a0;
+}
+
+.name {
+  display: block;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: #2b2620;
+}
+.name-light { color: #fbf8f2; }
+
+.sub {
+  display: block;
+  margin-top: 3px;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: #9a773a;
+}
+.sub-light { color: #d9bf86; }

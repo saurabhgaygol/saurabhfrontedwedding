@@ -1,0 +1,20 @@
+:host {
+  display: inline-block;
+  line-height: 0;
+}
+
+.qr {
+  display: block;
+  border-radius: 10px;
+  background: #fff;
+  image-rendering: pixelated;
+}
+
+.qr-fallback {
+  display: grid;
+  place-items: center;
+  border: 1px dashed #e6dcc8;
+  color: #8c8272;
+  font-size: 13px;
+  line-height: 1.2;
+}

@@ -1,0 +1,94 @@
+<div
+  #shell
+  class="player"
+  tabindex="0"
+  [style.background]="background()"
+  (keydown)="onKey($event)"
+  (fullscreenchange)="onFullscreenChange()"
+>
+  @if (hasSource() && !failed()) {
+    <video
+      #video
+      class="h-full w-full object-contain"
+      [src]="src()"
+      [poster]="poster()"
+      preload="metadata"
+      playsinline
+      (click)="toggle()"
+      (loadedmetadata)="loading.set(false); syncFromElement()"
+      (timeupdate)="syncFromElement()"
+      (volumechange)="syncFromElement()"
+      (waiting)="loading.set(true)"
+      (canplay)="loading.set(false)"
+      (play)="playing.set(true)"
+      (pause)="playing.set(false)"
+      (ended)="playing.set(false)"
+      (error)="failed.set(true); loading.set(false)"
+    ></video>
+
+    @if (loading()) {
+      <div class="center-overlay" aria-live="polite">
+        <span class="spinner h-8 w-8 text-white"></span>
+      </div>
+    }
+
+    @if (!playing() && !loading()) {
+      <button type="button" class="big-play" (click)="toggle()" aria-label="Play video">
+        <app-icon name="play" [size]="28" [strokeWidth]="1.5" />
+      </button>
+    }
+
+    <div class="controls">
+      <input
+        class="seek"
+        type="range"
+        min="0"
+        max="100"
+        step="0.1"
+        [value]="progressPercent()"
+        [style.--pct]="progressPercent() + '%'"
+        (input)="seek($event)"
+        aria-label="Seek"
+      />
+      <div class="flex items-center gap-1.5 text-white">
+        <button type="button" class="ctl" (click)="toggle()" [attr.aria-label]="playing() ? 'Pause' : 'Play'">
+          <app-icon [name]="playing() ? 'pause' : 'play'" [size]="18" />
+        </button>
+        <span class="time">{{ currentTime() | duration }} / {{ duration() | duration }}</span>
+        <span class="flex-1"></span>
+        <button type="button" class="ctl" (click)="toggleMute()" [attr.aria-label]="muted() ? 'Unmute' : 'Mute'">
+          <app-icon [name]="muted() || volume() === 0 ? 'volume-off' : 'volume'" [size]="18" />
+        </button>
+        <input
+          class="vol"
+          type="range"
+          min="0"
+          max="1"
+          step="0.05"
+          [value]="muted() ? 0 : volume()"
+          (input)="setVolume($event)"
+          aria-label="Volume"
+        />
+        <button type="button" class="ctl" (click)="toggleFullscreen()" aria-label="Fullscreen">
+          <app-icon name="fullscreen" [size]="18" />
+        </button>
+      </div>
+    </div>
+  } @else {
+    <div class="center-overlay flex-col gap-3 px-6 text-center text-white">
+      <app-icon [name]="failed() ? 'alert' : 'film'" [size]="34" [strokeWidth]="1.3" />
+      <p class="max-w-xs text-sm leading-relaxed text-white/80">
+        @if (failed()) {
+          This video could not be loaded. Check your connection and try again.
+        } @else {
+          Video playback becomes available once video storage is connected.
+        }
+      </p>
+      @if (failed()) {
+        <button type="button" class="btn-secondary btn-sm" (click)="failed.set(false); loading.set(true)">
+          <app-icon name="retry" [size]="14" /> Try again
+        </button>
+      }
+    </div>
+  }
+</div>

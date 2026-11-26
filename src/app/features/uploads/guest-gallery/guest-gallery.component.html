@@ -1,0 +1,83 @@
+@if (result().state === 'LOADING') {
+  <main class="flex flex-1 items-center justify-center py-24"><span class="spinner h-7 w-7 text-gold-500"></span></main>
+} @else if (result().state !== 'OK') {
+  <app-access-state [state]="result().state" [backLink]="result().wedding ? ['/w', slug()] : null" [backQuery]="query()" />
+} @else if (wedding(); as w) {
+  <main class="mx-auto w-full max-w-6xl flex-1 px-4 pb-12 pt-6 sm:px-6 sm:pt-10">
+    <a [routerLink]="['/w', slug()]" [queryParams]="query()" class="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-ink-soft hover:text-ink">
+      <app-icon name="arrow-left" [size]="16" /> {{ w.name }}
+    </a>
+
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <p class="eyebrow">Gallery</p>
+        <h1 class="mt-1.5 text-[38px] font-semibold leading-none sm:text-[46px]">{{ w.name }}</h1>
+        <p class="mt-2 text-sm text-ink-soft">{{ all().length }} {{ all().length === 1 ? 'memory' : 'memories' }} shared by guests</p>
+      </div>
+    </div>
+
+    <!-- ============ Filters ============ -->
+    <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div class="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" role="group" aria-label="Filter by event">
+        <button type="button" class="chip-btn" [class.chip-btn-on]="eventFilter() === null" (click)="setEvent(null)">All events</button>
+        @for (e of eventOptions(); track e.id) {
+          <button type="button" class="chip-btn" [class.chip-btn-on]="eventFilter() === e.id" (click)="setEvent(e.id)">{{ e.name }}</button>
+        }
+      </div>
+      <div class="flex gap-1.5" role="group" aria-label="Filter by type">
+        <button type="button" class="chip-btn" [class.chip-btn-on]="typeFilter() === 'ALL'" (click)="setType('ALL')">All</button>
+        <button type="button" class="chip-btn" [class.chip-btn-on]="typeFilter() === 'PHOTO'" (click)="setType('PHOTO')">Photos</button>
+        @if (w.allowVideoUploads) {
+          <button type="button" class="chip-btn" [class.chip-btn-on]="typeFilter() === 'VIDEO'" (click)="setType('VIDEO')">Videos</button>
+        }
+      </div>
+    </div>
+
+    <!-- ============ Masonry ============ -->
+    @if (items().length === 0) {
+      <div class="card mt-6">
+        <app-empty-state icon="image" title="No memories here yet" message="Photos and videos appear once the couple has approved them." />
+      </div>
+    } @else {
+      <div class="masonry mt-6">
+        @for (m of items(); track m.id; let i = $index) {
+          <button type="button" class="masonry-item" (click)="index.set(i)" [attr.aria-label]="'Open ' + (m.type === 'VIDEO' ? 'video' : 'photo')">
+            <app-media-tile [media]="m" [aspect]="aspect(m)" />
+          </button>
+        }
+      </div>
+      @if (hasMore()) {
+        <div class="mt-8 flex justify-center">
+          <button type="button" class="btn-secondary" (click)="loadMore()">Show more</button>
+        </div>
+      }
+    }
+  </main>
+
+  <!-- ============ Viewer ============ -->
+  <app-modal [open]="current() !== null" size="lg" (closed)="index.set(null)">
+    @if (current(); as m) {
+      <div class="relative">
+        @if (m.type === 'VIDEO') {
+          <app-video-player [src]="null" [background]="currentBackground()" />
+        } @else {
+          <div class="viewer" [style.background]="currentBackground()">
+            @if (m.thumbnailUrl) {
+              <img [src]="m.thumbnailUrl" alt="Wedding photo" class="h-full w-full object-contain" />
+            } @else {
+              <div class="flex h-full items-center justify-center text-ink/35"><app-icon name="camera" [size]="48" [strokeWidth]="1.1" /></div>
+            }
+          </div>
+        }
+        <button type="button" class="nav-btn left-2" (click)="step(-1)" [disabled]="index() === 0" aria-label="Previous"><app-icon name="chevron-left" /></button>
+        <button type="button" class="nav-btn right-2" (click)="step(1)" aria-label="Next"><app-icon name="chevron-right" /></button>
+      </div>
+    }
+    <div modal-footer class="flex items-center justify-between gap-2">
+      <span class="text-xs text-ink-mute">{{ (index() ?? 0) + 1 }} of {{ items().length }}</span>
+      @if (canDownload()) {
+        <button type="button" class="btn-secondary btn-sm" (click)="download()"><app-icon name="download" [size]="15" /> Download</button>
+      }
+    </div>
+  </app-modal>
+}
