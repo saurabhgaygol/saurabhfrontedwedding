@@ -1,6 +1,7 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { APP_CONFIG } from '../../core/config/app-config';
 import { GuestAccessService } from '../../core/services/guest-access.service';
 import { AccessStateComponent } from '../uploads/access-state/access-state.component';
 
@@ -22,6 +23,7 @@ export class GuestLuxeComponent {
   private readonly access = inject(GuestAccessService);
   private readonly sanitizer = inject(DomSanitizer);
   private readonly datePipe = inject(DatePipe);
+  private readonly doc = inject(DOCUMENT);
 
   readonly slug = input.required<string>();
   readonly t = input<string>();
@@ -40,6 +42,28 @@ export class GuestLuxeComponent {
     const dateLine = city ? `${date} · ${city}` : date;
 
     const query = new URLSearchParams({ names: names.join(','), date: dateLine });
+    // real live stream (HLS): the page follows the server's quality limit by itself
+    const live = APP_CONFIG.liveBaseUrl;
+    if (live) {
+      query.set('live', `${live}/${this.slug()}/guest.m3u8`);
+      query.set('tier', `${live}/tier.json`);
+    }
+    // while there is no live: random past recordings of THIS wedding (Server 3 keeps them per wedding)
+    if (live) query.set('standby', `${live}/standby/${this.slug()}/list.json`);
+    // live server full: ready videos from Server 1 (so Server 3 gets no extra load)
+    if (live && APP_CONFIG.overflowBaseUrl && APP_CONFIG.overflowCount > 0) {
+      const files = Array.from({ length: APP_CONFIG.overflowCount }, (_, i) => `${APP_CONFIG.overflowBaseUrl}/${i + 1}.mp4`);
+      query.set('overflow', files.join(','));
+    }
+    // Testing only (mock mode): ?live=<guest.m3u8 url>&tier=<tier.json url> on this page's own address.
+    // Never read in the real app, so nobody can swap the stream through a link.
+    if (APP_CONFIG.mockApi) {
+      const own = new URLSearchParams(this.doc.location.search);
+      for (const k of ['live', 'tier']) {
+        const v = own.get(k);
+        if (v) query.set(k, v);
+      }
+    }
     return this.sanitizer.bypassSecurityTrustResourceUrl(`guest-gallery/index.html?${query.toString()}`);
   });
 }

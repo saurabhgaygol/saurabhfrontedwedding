@@ -1230,7 +1230,7 @@
     }
 
     @media (prefers-reduced-motion:reduce) {
-      * {
+      html:not(.force-motion) * {
         animation-duration: .01ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: .01ms !important
@@ -2283,6 +2283,46 @@
       }
     }
 
+    /* mute button sits below the video, not on it */
+    .mute-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px
+    }
+
+    .mute-row .venue {
+      font: 500 .66rem var(--font-caps);
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: var(--color-ink-muted)
+    }
+
+    .mute-row .mute {
+      position: static;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      display: grid;
+      place-items: center;
+      font-size: .95rem;
+      line-height: 1
+    }
+
+    /* smaller LIVE badge */
+    .live-badge {
+      padding: 3px 9px;
+      font-size: .56rem;
+      letter-spacing: .16em;
+      gap: 5px
+    }
+
+    .live-badge i {
+      width: 6px;
+      height: 6px
+    }
+
     /* short screens (landscape phones) */
     @media (max-height:520px) {
       .stage {
@@ -2455,9 +2495,9 @@
           <small>Put your video as <b>live.mp4</b> next to this file (or set CONFIG.liveVideo)</small>
         </div>
         <div class="brackets"></div>
-        <div class="now">Live from the venue</div>
-        <button class="mute" id="muteBtn" type="button">🔇 Unmute</button>
       </div>
+      <div class="mute-row"><span class="venue">Live from the venue</span><button class="mute" id="muteBtn"
+          type="button" aria-label="Unmute" title="Unmute">🔇</button></div>
     </section>
 
     <!-- FACE SCAN -->
@@ -2580,6 +2620,11 @@
     const CONFIG = {
       names: ['Saurabh', 'Prachi'],
       dateLine: '14 December 2026 · Pune',
+      liveStream: '',            // LIVE (HLS): e.g. 'https://live.example.com/live/saurabh-prachi/guest.m3u8'. Also via ?live=
+      overflowVideos: [],        // when the live server is full, extra guests watch one of these videos (random). Also via ?overflow=url1,url2
+      standbyList: '',           // standby (no live yet / live stopped): list.json of past recordings on the live server; one is picked at random, then the next. Also via ?standby=
+      liveTier: '',              // limit file the server writes: e.g. 'https://live.example.com/live/tier.json'. Also via ?tier=
+      forceMotion: true,         // true = background / petals keep moving even if the phone or PC has "reduce motion" ON. false = respect that setting
       liveVideo: 'live.mp4',     // same folder me live.mp4 rakho (ya kisi bhi video ka URL). '' = fallback animation
       apiEndpoint: null,         // IMAGE fallback: e.g. '/api/guest/find-my-photos'  (POST multipart field 'selfie' -> {photos:[{url,category}]})
       vectorEndpoint: null,      // VECTOR (preferred): e.g. '/api/guest/find-by-vector'  (POST JSON {vector:[512 floats], model:'buffalo_s'} -> {photos:[{url,category}]})
@@ -2593,8 +2638,12 @@
     {
       const q = new URLSearchParams(location.search), n = (q.get('names') || '').split(',').map(x => x.trim()).filter(Boolean);
       if (n.length === 2) CONFIG.names = n; if (q.get('date')) CONFIG.dateLine = q.get('date');
+      if (q.get('live')) CONFIG.liveStream = q.get('live'); if (q.get('tier')) CONFIG.liveTier = q.get('tier');
+      if (q.get('standby')) CONFIG.standbyList = q.get('standby');
+      if (q.get('overflow')) CONFIG.overflowVideos = q.get('overflow').split(',').map(x => x.trim()).filter(Boolean);
     }
     const $ = id => document.getElementById(id);
+    if (CONFIG.forceMotion) document.documentElement.classList.add('force-motion');
     const FX = { paused: true };   // decorative canvases sleep while something covers the page (intro, popup, lightbox)
     document.getElementById('names').innerHTML = CONFIG.names[0] + ' <span>&amp;</span> ' + CONFIG.names[1];
     $('dateLine').textContent = CONFIG.dateLine;
@@ -2889,7 +2938,7 @@
       (() => {
         const cv = $('bg'), ctx = cv.getContext('2d');
         let W, H, dpr, stat;
-        const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const reduce = !CONFIG.forceMotion && matchMedia('(prefers-reduced-motion: reduce)').matches;
         const rr = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); };
         function buildStatic() {
           stat = FLORA.mk(W * dpr, H * dpr);
@@ -2962,7 +3011,7 @@
       (() => {
         const cv = $('fg'), ctx = cv.getContext('2d'), F = FLORA;
         let W, H, dpr, S, docH;
-        const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const reduce = !CONFIG.forceMotion && matchMedia('(prefers-reduced-motion: reduce)').matches;
         const measure = () => { docH = Math.max(H, document.documentElement.scrollHeight); };
         let dirty = true;
         function resize() {
@@ -3074,7 +3123,7 @@
           wingSprite(['#ffffff', '#f8e3da', '#e3a896', '#6a3f33']),
           wingSprite(['#ffeede', '#f3b68e', '#d4805a', '#4a2a1c'])
         ];
-        const nB = innerWidth < 700 ? 3 : 4;
+        const nB = innerWidth < 700 ? 5 : 6;
         const flies = Array.from({ length: nB }, (_, i) => ({
           x: innerWidth * (.2 + .6 * R()), y: innerHeight * (.25 + .5 * R()), vx: 0, vy: 0, h: R() * 6.28,
           sz: (innerWidth < 700 ? .27 : .35) + R() * .1, spr: WINGS[i % 4], ph: R() * 9, state: 'fly', tt: 0, tx: 0, ty: 0, timer: 0, glide: 0, p: 0
@@ -3212,12 +3261,155 @@
        ========================================================= */
     (() => {
       const v = $('liveVideo'), player = $('player'), mute = $('muteBtn');
-      if (CONFIG.liveVideo) {
-        v.addEventListener('playing', () => player.classList.add('on'));
-        v.addEventListener('error', () => player.classList.remove('on'));
+      const fb = document.querySelector('#liveFallback p'), fbs = document.querySelector('#liveFallback small');
+      v.addEventListener('playing', () => player.classList.add('on'));
+      v.addEventListener('error', () => player.classList.remove('on'));
+
+      if (CONFIG.liveStream) {
+        // ---- real live: HLS. The server lowers the best quality as more guests watch (tier.json). ----
+        v.loop = false;
+        if (fbs) fbs.textContent = '';
+        let hls = null, cap = 0;
+        const applyCap = () => {
+          if (!hls || !hls.levels.length) return;
+          let top = hls.levels.length - 1;
+          if (cap) { top = 0; hls.levels.forEach((l, i) => { if (l.height <= cap) top = i; }); }
+          hls.autoLevelCapping = top;
+        };
+        // Server full: the extra guests watch one of the ready videos from Server 1 (CONFIG.overflowVideos) instead of live.
+        let ov = false, ovSrc = '';
+        const overflow = () => {
+          const L = CONFIG.overflowVideos || []; if (!L.length) return false;
+          if (!ov) {
+            ov = true; ovSrc = L[(Math.random() * L.length) | 0];
+            if (hls) { hls.destroy(); hls = null; }
+            v.loop = true; v.src = ovSrc; v.play().catch(() => { });
+          }
+          return true;
+        };
+        const busy = () => { if (overflow()) return; player.classList.remove('on'); if (fb) fb.textContent = 'The live stream is very busy right now. Please try again in a moment.'; };
+        const readTier = async () => {
+          if (!CONFIG.liveTier) return false;
+          try {
+            const r = await fetch(CONFIG.liveTier, { cache: 'no-store' }); if (!r.ok) return false;
+            const t = await r.json();
+            cap = Number(t.maxHeight) > 0 ? Number(t.maxHeight) : 0;
+            applyCap();
+            return t.full === true;
+          } catch (e) { return false; }
+        };
+        // No live signal yet (or it dropped): keep the screen alive with the standby video (CONFIG.liveVideo),
+        // check the server every 10 s and switch to the real live the moment it starts.
+        let ph = false, probing = null, sbList = [], sbCur = '';
+        // Standby = a random past recording from the live server (CONFIG.standbyList); when it ends, another random one.
+        // No recordings yet (or list missing): the single looping CONFIG.liveVideo.
+        const sbLoad = async () => {
+          sbList = [];
+          if (!CONFIG.standbyList) return;
+          try {
+            const r = await fetch(CONFIG.standbyList, { cache: 'no-store' }); if (!r.ok) return;
+            const a = await r.json(), base = CONFIG.standbyList.replace(/[^/]*$/, '');
+            if (Array.isArray(a)) sbList = a.filter(x => typeof x === 'string' && x).map(x => /^(https?:)?\/\//.test(x) ? x : base + x);
+          } catch (e) { }
+        };
+        const sbPlay = () => {
+          if (!ph) return;
+          let s = CONFIG.liveVideo;
+          if (sbList.length) { do { s = sbList[(Math.random() * sbList.length) | 0]; } while (s === sbCur && sbList.length > 1); }
+          if (!s) { player.classList.remove('on'); if (fb) fb.textContent = 'The live stream has not started yet. Please check back soon.'; return; }
+          sbCur = s; v.loop = !sbList.length; v.src = s; v.play().catch(() => { });
+        };
+        v.addEventListener('ended', () => { if (ph && sbList.length) sbPlay(); });
+        const placeholder = () => {
+          if (ph) return;
+          if (!CONFIG.liveVideo && !CONFIG.standbyList) { player.classList.remove('on'); if (fb) fb.textContent = 'The live stream has not started yet. Please check back soon.'; return; }
+          ph = true;
+          if (hls) { hls.destroy(); hls = null; }
+          clearInterval(probing); probing = setInterval(probe, 10000);
+          sbLoad().then(sbPlay);
+        };
+        // Is the live really running? A finished/stuck playlist does not change, a running one moves on every few seconds.
+        let lastSeq = null;
+        const seqOf = async url => {
+          const r = await fetch(url, { cache: 'no-store' }); if (!r.ok) return null;
+          const tx = await r.text();
+          if (tx.indexOf('#EXT-X-STREAM-INF') >= 0) {
+            const line = tx.split(/\r?\n/).find(l => l && l[0] !== '#'); if (!line) return null;
+            return seqOf(new URL(line.trim(), new URL(url, location.href)).href);
+          }
+          if (tx.indexOf('#EXTINF') < 0) return null;
+          if (tx.indexOf('#EXT-X-ENDLIST') >= 0) return 'vod';
+          const m = /#EXT-X-MEDIA-SEQUENCE:(\d+)/.exec(tx); return m ? m[1] : 'x';
+        };
+        const probe = async () => {
+          if (document.hidden || !ph) return;
+          try {
+            const q = await seqOf(CONFIG.liveStream);
+            if (q === null) { lastSeq = null; return; }
+            if (q !== 'vod') { const was = lastSeq; lastSeq = q; if (was === null || was === q) return; }   // needs to move between two checks
+          } catch (e) { lastSeq = null; return; }
+          if (await readTier()) return;                                   // server full: stay on standby
+          lastSeq = null; playLive();
+        };
+        const start = async () => {
+          if (document.hidden) { setTimeout(start, 15000); return; }
+          if (await readTier()) { busy(); setTimeout(start, 15000); return; }   // full: ask again a bit later
+          if (ov) { ov = false; v.loop = false; v.removeAttribute('src'); v.load(); }   // room again: leave the ready video, join live
+          playLive();
+        };
+        const playLive = async () => {
+          if (ph) { ph = false; clearInterval(probing); v.loop = false; v.removeAttribute('src'); v.load(); }
+          if (fb) fb.textContent = 'Connecting to the live celebration…';
+          const native = v.canPlayType('application/vnd.apple.mpegurl');
+          await new Promise((ok, no) => { if (window.Hls) return ok(); const t = document.createElement('script'); t.src = 'hls.min.js'; t.onload = ok; t.onerror = no; document.head.appendChild(t); }).catch(() => { });
+          if (window.Hls && Hls.isSupported()) {   // hls.js first: it can keep the picture under the server's limit
+            hls = new Hls({ lowLatencyMode: false, liveSyncDurationCount: 3, capLevelToPlayerSize: false, maxBufferLength: 20, backBufferLength: 10 });   // small buffers = low memory on phones
+            hls.on(Hls.Events.MANIFEST_PARSED, () => { applyCap(); v.play().catch(() => { }); });
+            hls.on(Hls.Events.ERROR, (e, d) => {
+              if (!d.fatal) return;
+              if (d.type === Hls.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError();
+              else placeholder();                                         // not started / dropped: standby video, keep checking
+            });
+            hls.loadSource(CONFIG.liveStream); hls.attachMedia(v);
+          } else if (native) { v.src = CONFIG.liveStream; v.play().catch(() => { }); }   // iPhone / Safari: plays as the server offers it
+          else placeholder();
+        };
+        v.addEventListener('error', () => {
+          if (!ph && !hls && !ov) placeholder();                          // iPhone: live not there -> standby
+          else if (ph && sbList.length) { sbList = sbList.filter(x => x !== sbCur); sbPlay(); }   // a recording would not load: next one
+        });   // iPhone: live not there -> standby video
+        setInterval(async () => { if (document.hidden || ph || ov) return; if (await readTier()) { busy(); if (ov) setTimeout(start, 15000); } }, 10000);   // follow the server's limit while watching
+        // Guest leaves this tab (other tab, minimised, locked screen): stop downloading the live stream so it costs
+        // the server nothing. Coming back: join the live point again. Leaving the site closes the page = stops too.
+        let away = null, paused = false;
+        const pauseLive = () => {
+          if (paused) return; paused = true; v.pause();
+          if (hls) hls.stopLoad(); else { v.removeAttribute('src'); v.load(); }
+        };
+        const resumeLive = () => {
+          if (!paused) return; paused = false;
+          if (hls) { hls.startLoad(-1); } else { v.src = ov ? ovSrc : ph ? (sbCur || CONFIG.liveVideo) : CONFIG.liveStream; }
+          v.play().catch(() => { });
+        };
+        document.addEventListener('visibilitychange', () => {
+          clearTimeout(away);
+          if (document.hidden) away = setTimeout(pauseLive, 5000);   // 5 s grace so a quick tab flick does not restart it
+          else resumeLive();
+        });
+        // Live stuck (OBS stopped / GPU stalled, picture frozen): go to the standby video instead of a frozen frame.
+        let wdLast = -1, wdAt = Date.now();
+        setInterval(() => {
+          if (ph || ov || paused || document.hidden || (!hls && !v.getAttribute('src'))) { wdAt = Date.now(); return; }
+          if (v.currentTime !== wdLast) { wdLast = v.currentTime; wdAt = Date.now(); return; }
+          if (Date.now() - wdAt > 15000) { wdAt = Date.now(); placeholder(); }
+        }, 3000);
+        addEventListener('pagehide', () => { if (hls) hls.destroy(); else { v.removeAttribute('src'); v.load(); } });
+        start();
+      } else if (CONFIG.liveVideo) {
+        // ---- preview: one looping video file (no server needed) ----
         v.src = CONFIG.liveVideo; v.play().catch(() => { });
       }
-      mute.onclick = () => { v.muted = !v.muted; mute.textContent = v.muted ? '🔇 Unmute' : '🔊 Mute'; };
+      mute.onclick = () => { v.muted = !v.muted; mute.textContent = v.muted ? '🔇' : '🔊'; mute.title = mute.ariaLabel = v.muted ? 'Unmute' : 'Mute'; };
     })();
 
     /* =========================================================
