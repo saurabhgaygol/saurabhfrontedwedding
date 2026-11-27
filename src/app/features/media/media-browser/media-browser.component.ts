@@ -17,6 +17,7 @@ import {
   MediaSort,
   MediaType,
   ModerationStatus,
+  RejectReason,
 } from '../../../core/models/models';
 import { APP_CONFIG } from '../../../core/config/app-config';
 import { ConfirmService } from '../../../core/services/confirm.service';
@@ -83,6 +84,7 @@ export class MediaBrowserComponent {
   readonly guestFilter = signal<number | null>(null);
   readonly typeFilter = signal<MediaType | null>(null);
   readonly moderationFilter = signal<ModerationStatus | null>(null);
+  readonly rejectReasonFilter = signal<RejectReason | null>(null);
   readonly sort = signal<MediaSort>('NEWEST');
   readonly showTrash = signal(false);
   readonly searchText = signal('');
@@ -99,6 +101,7 @@ export class MediaBrowserComponent {
     guestId: this.guestFilter(),
     type: this.typeFilter(),
     moderation: this.moderationFilter(),
+    rejectReason: this.rejectReasonFilter(),
     search: this.debouncedSearch(),
     sort: this.sort(),
     showDeleted: this.showTrash(),
@@ -189,12 +192,24 @@ export class MediaBrowserComponent {
     return v === '' ? null : Number(v);
   }
 
+  /** Status dropdown: "REJECTED_BLUR" is a rejected photo with reason Blur. */
+  setStatusFilter(value: string): void {
+    if (value === 'REJECTED_BLUR') {
+      this.moderationFilter.set('REJECTED');
+      this.rejectReasonFilter.set('BLUR');
+    } else {
+      this.moderationFilter.set((value || null) as ModerationStatus | null);
+      this.rejectReasonFilter.set(null);
+    }
+  }
+
   clearFilters(): void {
     this.weddingFilter.set(null);
     this.eventFilter.set(null);
     this.guestFilter.set(null);
     this.typeFilter.set(null);
     this.moderationFilter.set(null);
+    this.rejectReasonFilter.set(null);
     this.searchText.set('');
     this.debouncedSearch.set('');
   }

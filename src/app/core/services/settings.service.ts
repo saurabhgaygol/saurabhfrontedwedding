@@ -17,6 +17,36 @@ export interface StorageAdapterInfo {
   detail: string;
 }
 
+export interface DiskInfo {
+  id: string;
+  label: string;
+  note: string;
+  usedGb: number;
+  totalGb: number;
+}
+
+export interface BackupInfo {
+  /** Share of Server 1 originals with a verified copy on Server 2. */
+  verifiedPercent: number;
+  waitingFiles: number;
+  lastCheckedAt: string;
+}
+
+export interface CleanupSettings {
+  /** Originals stay on Server 1 at least this many days before they can be moved. */
+  keepDays: number;
+  warnPercent: number;
+  urgentPercent: number;
+  /** At this disk level the oldest originals move to Server 2 as new photos arrive. */
+  cleanupPercent: number;
+}
+
+export interface AlertSettings {
+  whatsapp: string;
+  telegram: string;
+  email: string;
+}
+
 /** Upload limits are configurable (the backend will validate them again server-side). */
 @Injectable({ providedIn: 'root' })
 export class SettingsService {
@@ -52,6 +82,35 @@ export class SettingsService {
       detail: 'GpuWorkerClient → Kafka consumer (planned)',
     },
   ];
+
+  /** Mock numbers. The backend will report the real disk, backup and cleanup state. */
+  readonly disks = signal<DiskInfo[]>([
+    { id: 'server1', label: 'Server 1 — photos', note: 'Originals, thumbnails, previews', usedGb: 71, totalGb: 100 },
+    { id: 'server2', label: 'Server 2 — backup', note: 'Copy of every original', usedGb: 190, totalGb: 1000 },
+  ]);
+
+  readonly backup = signal<BackupInfo>({
+    verifiedPercent: 98.7,
+    waitingFiles: 14,
+    lastCheckedAt: new Date(Date.now() - 2 * 60 * 1000).toISOString(),
+  });
+
+  readonly cleanup = signal<CleanupSettings>({
+    keepDays: 60,
+    warnPercent: 80,
+    urgentPercent: 90,
+    cleanupPercent: 96,
+  });
+
+  readonly alerts = signal<AlertSettings>({ whatsapp: '', telegram: '', email: '' });
+
+  updateCleanup(next: CleanupSettings): void {
+    this.cleanup.set(next);
+  }
+
+  updateAlerts(next: AlertSettings): void {
+    this.alerts.set(next);
+  }
 
   update(next: UploadSettings): void {
     this.upload.set(next);

@@ -19,7 +19,11 @@
   } @else if (showStatus() && media().moderationStatus === 'PENDING') {
     <span class="status status-warn">Pending</span>
   } @else if (showStatus() && media().moderationStatus === 'REJECTED') {
-    <span class="status status-danger">Rejected</span>
+    <span class="status status-danger">{{ media().rejectReason === 'BLUR' ? 'Rejected · Blur' : 'Rejected' }}</span>
+  }
+
+  @if (media().originalLocation === 'SERVER_2') {
+    <span class="badge-archive" title="Original is stored on Server 2">Server 2</span>
   }
 
   @if (selectable()) {

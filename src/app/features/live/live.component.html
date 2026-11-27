@@ -1,0 +1,92 @@
+<div class="page-enter">
+    <app-page-header eyebrow="Live" title="Live monitor"
+        subtitle="Watch the live stream here, adjust it, then send it full screen to the LED wall." />
+
+    <section class="card card-pad mb-6" aria-labelledby="src">
+        <h2 id="src" class="text-xl font-semibold">Stream address</h2>
+        <form class="mt-3 flex flex-col gap-3 sm:flex-row" (submit)="$event.preventDefault(); connect()">
+            <div class="min-w-0 flex-1">
+                <label class="label" for="stream-url">Live stream URL</label>
+                <input id="stream-url" class="input" type="url" autocomplete="off"
+                    placeholder="https://your-server.com/live/stream.m3u8" [value]="draftUrl()"
+                    (input)="draftUrl.set($any($event.target).value)" />
+            </div>
+            <div class="flex items-end gap-2">
+                <button type="submit" class="btn-primary">{{ activeUrl() ? 'Reconnect' : 'Connect' }}</button>
+                @if (activeUrl()) {
+                <button type="button" class="btn-secondary" (click)="disconnect()">Disconnect</button>
+                }
+            </div>
+        </form>
+        <p class="mt-2 text-[13px] text-ink-soft">
+            Works with HLS (<span class="font-mono">.m3u8</span>, adaptive up to 4K), MP4 and WebM addresses. The
+            address is kept only in this browser.
+        </p>
+    </section>
+
+    <div class="grid gap-6 xl:grid-cols-[1fr_320px]">
+        <section class="min-w-0" aria-label="Live player">
+            <app-video-player [src]="activeUrl()" [live]="true" [autoplay]="true" [fit]="fit()" [filter]="filter()"
+                background="#0d0b08" />
+
+            <div class="mt-4 flex flex-wrap items-center gap-3">
+                <button type="button" class="btn-primary" (click)="player().toggleFullscreen()"
+                    [disabled]="!activeUrl()">
+                    <app-icon name="fullscreen" [size]="17" /> Full screen (LED wall)
+                </button>
+                <p class="text-[13px] text-ink-soft">
+                    Keys: <kbd>F</kbd> full screen · <kbd>M</kbd> mute · <kbd>K</kbd> play/pause · <kbd>I</kbd>
+                    picture-in-picture · double-click the middle for full screen.
+                </p>
+            </div>
+        </section>
+
+        <aside class="card card-pad h-fit" aria-labelledby="adj">
+            <h2 id="adj" class="text-xl font-semibold">Adjust picture</h2>
+
+            <div class="mt-4">
+                <label class="label" for="quality">Quality</label>
+                <select id="quality" class="input" [disabled]="player().levels().length === 0"
+                    (change)="setQuality($any($event.target).value)">
+                    <option value="-1" [selected]="player().selectedLevel() === -1">Auto</option>
+                    @for (l of player().levelsDesc(); track l.index) {
+                    <option [value]="l.index" [selected]="player().selectedLevel() === l.index">{{ l.label }}{{ l.badge
+                        ? ' · ' + l.badge : '' }}</option>
+                    }
+                </select>
+                <p class="mt-1.5 text-[12.5px] text-ink-soft">
+                    @if (!activeUrl()) { Connect a stream first. }
+                    @else if (player().levels().length) { Now playing {{ player().resolution() || '…' }}. Pick a fixed
+                    size for a steady LED picture. }
+                    @else { This stream has a single quality, so there is nothing to choose. }
+                </p>
+            </div>
+
+            <div class="mt-5">
+                <span class="label">Fit to screen</span>
+                <div class="seg" role="group" aria-label="Fit to screen">
+                    <button type="button" [class.seg-on]="fit() === 'contain'" (click)="fit.set('contain')">Fit</button>
+                    <button type="button" [class.seg-on]="fit() === 'cover'" (click)="fit.set('cover')">Fill</button>
+                    <button type="button" [class.seg-on]="fit() === 'fill'" (click)="fit.set('fill')">Stretch</button>
+                </div>
+                <p class="mt-1.5 text-[12.5px] text-ink-soft">Fit keeps the whole picture. Fill crops the edges to cover
+                    the wall. Stretch ignores the shape.</p>
+            </div>
+
+            <div class="mt-5">
+                <label class="label" for="bright">Brightness <span class="font-normal text-ink-mute">{{ brightness()
+                        }}%</span></label>
+                <input id="bright" class="range" type="range" min="50" max="150" [value]="brightness()"
+                    (input)="brightness.set(+$any($event.target).value)" />
+            </div>
+            <div class="mt-4">
+                <label class="label" for="contrast">Contrast <span class="font-normal text-ink-mute">{{ contrast()
+                        }}%</span></label>
+                <input id="contrast" class="range" type="range" min="50" max="150" [value]="contrast()"
+                    (input)="contrast.set(+$any($event.target).value)" />
+            </div>
+
+            <button type="button" class="btn-secondary mt-5 w-full" (click)="resetPicture()">Reset picture</button>
+        </aside>
+    </div>
+</div>

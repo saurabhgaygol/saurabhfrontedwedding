@@ -1,12 +1,14 @@
 <div class="page-enter">
-  <app-page-header eyebrow="Settings" title="Settings" subtitle="Your account, upload rules and where files are stored." />
+  <app-page-header eyebrow="Settings" title="Settings"
+    subtitle="Your account, where files are stored, disk and backup." />
 
   <div class="grid gap-6 xl:grid-cols-2">
     <!-- ============ Profile ============ -->
     <section class="card card-pad" aria-labelledby="profile">
       <h2 id="profile" class="text-2xl font-semibold">Your account</h2>
       <div class="mt-5 flex items-center gap-4">
-        <span class="grid h-14 w-14 place-items-center rounded-full bg-gold-100 font-display text-2xl font-semibold text-gold-700">
+        <span
+          class="grid h-14 w-14 place-items-center rounded-full bg-gold-100 font-display text-2xl font-semibold text-gold-700">
           {{ (user()?.name ?? 'A').charAt(0) }}
         </span>
         <div class="min-w-0">
@@ -22,74 +24,139 @@
       <form class="mt-4 grid gap-4 sm:grid-cols-2" [formGroup]="passwordForm" (ngSubmit)="savePassword()" novalidate>
         <div>
           <label class="label" for="pw-current">Current password</label>
-          <input id="pw-current" class="input" type="password" autocomplete="current-password" formControlName="current" />
+          <input id="pw-current" class="input" type="password" autocomplete="current-password"
+            formControlName="current" />
         </div>
         <div>
           <label class="label" for="pw-next">New password</label>
           <input id="pw-next" class="input" type="password" autocomplete="new-password" formControlName="next" />
           @if (passwordForm.controls.next.touched && passwordForm.controls.next.invalid) {
-            <p class="field-error">At least 8 characters.</p>
+          <p class="field-error">At least 8 characters.</p>
           }
         </div>
         <div class="sm:col-span-2"><button type="submit" class="btn-secondary">Update password</button></div>
       </form>
     </section>
 
-    <!-- ============ Upload rules ============ -->
-    <section class="card card-pad" aria-labelledby="uploads">
-      <h2 id="uploads" class="text-2xl font-semibold">Upload rules</h2>
-      <p class="mt-1 text-sm text-ink-soft">Limits guests see when uploading. Large videos are sent in chunks, never loaded into memory.</p>
-
-      <form class="mt-5 grid gap-4 sm:grid-cols-3" [formGroup]="uploadForm" (ngSubmit)="saveUpload()" novalidate>
-        <div>
-          <label class="label" for="max-photo">Max photo size (MB)</label>
-          <input id="max-photo" class="input" type="number" min="1" max="500" formControlName="maxPhotoMb" />
-          @if (uploadForm.controls.maxPhotoMb.touched && uploadForm.controls.maxPhotoMb.invalid) { <p class="field-error">1 – 500 MB.</p> }
-        </div>
-        <div>
-          <label class="label" for="max-video">Max video size (GB)</label>
-          <input id="max-video" class="input" type="number" step="0.1" min="0.1" max="50" formControlName="maxVideoGb" />
-          @if (uploadForm.controls.maxVideoGb.touched && uploadForm.controls.maxVideoGb.invalid) { <p class="field-error">0.1 – 50 GB.</p> }
-        </div>
-        <div>
-          <label class="label" for="chunk">Chunk size (MB)</label>
-          <input id="chunk" class="input" type="number" min="1" max="64" formControlName="chunkSizeMb" />
-          @if (uploadForm.controls.chunkSizeMb.touched && uploadForm.controls.chunkSizeMb.invalid) { <p class="field-error">1 – 64 MB.</p> }
-        </div>
-
-        <label class="toggle-row sm:col-span-3">
-          <span><span class="block text-sm font-medium">Accept iPhone photos (HEIC / HEIF)</span><span class="block text-[13px] text-ink-soft">Converted to a web-friendly format on the server later.</span></span>
-          <input type="checkbox" class="switch" formControlName="allowHeic" />
-        </label>
-        <label class="toggle-row sm:col-span-3">
-          <span><span class="block text-sm font-medium">Accept MKV videos</span><span class="block text-[13px] text-ink-soft">MP4, MOV and WebM are always accepted.</span></span>
-          <input type="checkbox" class="switch" formControlName="allowMkv" />
-        </label>
-
-        <div class="sm:col-span-3"><button type="submit" class="btn-primary">Save upload rules</button></div>
-      </form>
-    </section>
-
     <!-- ============ Storage ============ -->
     <section class="card card-pad xl:col-span-2" aria-labelledby="storage">
       <h2 id="storage" class="text-2xl font-semibold">Storage &amp; processing</h2>
-      <p class="mt-1 text-sm text-ink-soft">Files are never stored in the database. Each place below is a separate adapter, so a second video server or GPU can be added later without rewriting the app.</p>
+      <p class="mt-1 text-sm text-ink-soft">Files are never stored in the database. Each place below is a separate
+        adapter, so a second video server or GPU can be added later without rewriting the app.</p>
 
       <ul class="mt-5 grid gap-3 md:grid-cols-3">
         @for (a of adapters; track a.id) {
-          <li class="rounded-xl border border-line p-4">
-            <div class="flex items-start justify-between gap-2">
-              <span class="grid h-10 w-10 place-items-center rounded-lg bg-gold-50 text-gold-600"><app-icon [name]="a.id === 'gpu-worker' ? 'sparkles' : 'server'" [size]="19" /></span>
-              <span class="chip" [class]="a.status === 'ACTIVE' ? 'bg-green-50 text-ok' : 'bg-cream text-ink-mute'">
-                {{ a.status === 'ACTIVE' ? 'Planned active' : 'Not configured' }}
-              </span>
-            </div>
-            <p class="mt-3 text-sm font-semibold">{{ a.label }}</p>
-            <p class="mt-0.5 text-[13px] text-ink-soft">{{ a.role }}</p>
-            <p class="mt-2 break-words font-mono text-[11px] text-ink-mute">{{ a.detail }}</p>
-          </li>
+        <li class="rounded-xl border border-line p-4">
+          <div class="flex items-start justify-between gap-2">
+            <span class="grid h-10 w-10 place-items-center rounded-lg bg-gold-50 text-gold-600"><app-icon
+                [name]="a.id === 'gpu-worker' ? 'sparkles' : 'server'" [size]="19" /></span>
+            <span class="chip" [class]="a.status === 'ACTIVE' ? 'bg-green-50 text-ok' : 'bg-cream text-ink-mute'">
+              {{ a.status === 'ACTIVE' ? 'Planned active' : 'Not configured' }}
+            </span>
+          </div>
+          <p class="mt-3 text-sm font-semibold">{{ a.label }}</p>
+          <p class="mt-0.5 text-[13px] text-ink-soft">{{ a.role }}</p>
+          <p class="mt-2 break-words font-mono text-[11px] text-ink-mute">{{ a.detail }}</p>
+        </li>
         }
       </ul>
+    </section>
+
+    <!-- ============ Disk, backup and cleanup ============ -->
+    <section class="card card-pad xl:col-span-2" aria-labelledby="disk">
+      <h2 id="disk" class="text-2xl font-semibold">Disk &amp; backup</h2>
+      <p class="mt-1 text-sm text-ink-soft">Every original photo has a copy on Server 2. When Server 1 is almost full,
+        the oldest originals move to Server 2. Thumbnails and previews stay, so galleries keep working.</p>
+
+      <div class="mt-5 grid gap-4 md:grid-cols-3">
+        @for (d of disks(); track d.id) {
+        <div class="rounded-xl border border-line p-4">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-sm font-semibold">{{ d.label }}</p>
+              <p class="text-[13px] text-ink-soft">{{ d.note }}</p>
+            </div>
+            <span class="chip" [class.bg-green-50]="level(d).tone === 'ok'" [class.text-ok]="level(d).tone === 'ok'"
+              [class.bg-gold-50]="level(d).tone === 'warn'" [class.text-gold-700]="level(d).tone === 'warn'"
+              [class.bg-red-50]="level(d).tone === 'danger'" [class.text-danger]="level(d).tone === 'danger'">
+              {{ level(d).label }}
+            </span>
+          </div>
+          <div class="mt-4 h-2.5 overflow-hidden rounded-full bg-cream" role="progressbar"
+            [attr.aria-valuenow]="percent(d)" aria-valuemin="0" aria-valuemax="100"
+            [attr.aria-label]="d.label + ' disk used'">
+            <div class="h-full rounded-full" [class.bg-gold-500]="level(d).tone !== 'danger'"
+              [class.bg-danger]="level(d).tone === 'danger'" [style.width.%]="percent(d)"></div>
+          </div>
+          <p class="mt-2 text-xs text-ink-soft">{{ d.usedGb }} GB of {{ d.totalGb }} GB used · <strong
+              class="font-semibold text-ink">{{ percent(d) }}%</strong></p>
+        </div>
+        }
+
+        <div class="rounded-xl border border-line p-4">
+          <p class="text-sm font-semibold">Backup copy on Server 2</p>
+          <p class="text-[13px] text-ink-soft">Checked file by file after every upload.</p>
+          <p class="mt-3 font-display text-3xl font-semibold leading-none">{{ backup().verifiedPercent }}%</p>
+          <p class="mt-1 text-xs text-ink-soft">of originals verified</p>
+          <p class="mt-3 text-xs text-ink-soft">{{ backup().waitingFiles }} files waiting · checked {{
+            backup().lastCheckedAt | timeAgo }}</p>
+        </div>
+      </div>
+
+      <div class="gold-rule my-6"></div>
+
+      <h3 class="text-xl font-semibold">Cleanup rules</h3>
+      <p class="mt-1 text-sm text-ink-soft">Only photos that already have a verified copy on Server 2 are ever moved.
+        Weddings that are live or marked "Protect from cleanup" are never touched.</p>
+      <form class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" [formGroup]="cleanupForm" (ngSubmit)="saveCleanup()"
+        novalidate>
+        <div>
+          <label class="label" for="keep-days">Keep originals on Server 1 (days)</label>
+          <input id="keep-days" class="input" type="number" min="1" max="3650" formControlName="keepDays" />
+        </div>
+        <div>
+          <label class="label" for="warn-pct">Warn at (%)</label>
+          <input id="warn-pct" class="input" type="number" min="50" max="99" formControlName="warnPercent" />
+        </div>
+        <div>
+          <label class="label" for="urgent-pct">Urgent alert at (%)</label>
+          <input id="urgent-pct" class="input" type="number" min="50" max="99" formControlName="urgentPercent" />
+        </div>
+        <div>
+          <label class="label" for="cleanup-pct">Start moving originals at (%)</label>
+          <input id="cleanup-pct" class="input" type="number" min="50" max="99" formControlName="cleanupPercent" />
+        </div>
+        @if (cleanupForm.touched && cleanupForm.errors?.['order']) {
+        <p class="field-error sm:col-span-2 lg:col-span-4">Warn must be lower than urgent, and urgent lower than moving.
+        </p>
+        }
+        <div class="sm:col-span-2 lg:col-span-4"><button type="submit" class="btn-primary">Save cleanup rules</button>
+        </div>
+      </form>
+
+      <div class="gold-rule my-6"></div>
+
+      <h3 class="text-xl font-semibold">Alerts</h3>
+      <p class="mt-1 text-sm text-ink-soft">Where to send disk, backup and server-down alerts. Leave a field empty to
+        switch that channel off.</p>
+      <form class="mt-4 grid gap-4 sm:grid-cols-3" [formGroup]="alertsForm" (ngSubmit)="saveAlerts()" novalidate>
+        <div>
+          <label class="label" for="al-wa">WhatsApp number</label>
+          <input id="al-wa" class="input" type="tel" autocomplete="off" placeholder="+91 98XXXXXXXX"
+            formControlName="whatsapp" />
+        </div>
+        <div>
+          <label class="label" for="al-tg">Telegram chat ID</label>
+          <input id="al-tg" class="input" autocomplete="off" formControlName="telegram" />
+        </div>
+        <div>
+          <label class="label" for="al-em">Email</label>
+          <input id="al-em" class="input" type="email" autocomplete="off" formControlName="email" />
+          @if (alertsForm.controls.email.touched && alertsForm.controls.email.invalid) { <p class="field-error">Enter a
+            valid email.</p> }
+        </div>
+        <div class="sm:col-span-3"><button type="submit" class="btn-primary">Save alerts</button></div>
+      </form>
     </section>
   </div>
 </div>

@@ -1,94 +1,155 @@
-<div
-  #shell
-  class="player"
-  tabindex="0"
-  [style.background]="background()"
-  (keydown)="onKey($event)"
-  (fullscreenchange)="onFullscreenChange()"
->
-  @if (hasSource() && !failed()) {
-    <video
-      #video
-      class="h-full w-full object-contain"
-      [src]="src()"
-      [poster]="poster()"
-      preload="metadata"
-      playsinline
-      (click)="toggle()"
-      (loadedmetadata)="loading.set(false); syncFromElement()"
-      (timeupdate)="syncFromElement()"
-      (volumechange)="syncFromElement()"
-      (waiting)="loading.set(true)"
-      (canplay)="loading.set(false)"
-      (play)="playing.set(true)"
-      (pause)="playing.set(false)"
-      (ended)="playing.set(false)"
-      (error)="failed.set(true); loading.set(false)"
-    ></video>
+<div #shell class="player" tabindex="0" [class.player-idle]="playing() && !controlsVisible() && !menuOpen()"
+  [style.background]="background()" (keydown)="onKey($event)" (fullscreenchange)="onFullscreenChange()"
+  (pointermove)="onPointerMove()">
+  @if (hasSource()) {
+  <video #video class="surface" [style.object-fit]="fit()" [style.filter]="filter()" [poster]="poster()"
+    [muted]="muted()" preload="metadata" playsinline (click)="onSurfaceClick()" (dblclick)="onSurfaceDblClick($event)"
+    (loadedmetadata)="onLoadedMetadata()" (timeupdate)="sync()" (progress)="sync()" (volumechange)="sync()"
+    (resize)="sync()" (waiting)="loading.set(true)" (canplay)="loading.set(false)" (playing)="onPlaying()"
+    (pause)="onPause()" (ended)="playing.set(false)" (error)="onVideoError()"></video>
 
-    @if (loading()) {
-      <div class="center-overlay" aria-live="polite">
-        <span class="spinner h-8 w-8 text-white"></span>
-      </div>
+  @if (loading() && !failed()) {
+  <div class="center-overlay pointer-events-none" aria-live="polite">
+    <span class="spinner h-9 w-9 text-white"></span>
+  </div>
+  }
+
+  @if (seekNote()) {
+  <div class="seek-note">{{ seekNote() }}</div>
+  }
+
+  @if (!playing() && !loading() && !failed()) {
+  <button type="button" class="big-play" (click)="toggle()" aria-label="Play video">
+    <app-icon name="play" [size]="28" [strokeWidth]="1.5" />
+  </button>
+  }
+
+  @if (failed()) {
+  <div class="center-overlay flex-col gap-3 bg-black/70 px-6 text-center text-white">
+    <app-icon name="alert" [size]="32" [strokeWidth]="1.4" />
+    <p class="max-w-sm text-sm leading-relaxed text-white/85">{{ errorMsg() || 'This video could not be loaded.' }}</p>
+    <button type="button" class="btn-secondary btn-sm" (click)="retry()"><app-icon name="retry" [size]="14" /> Try
+      again</button>
+  </div>
+  }
+
+  @if (showStats()) {
+  <div class="stats" aria-label="Playback info">
+    <div><span>Resolution</span>{{ resolution() || '—' }}</div>
+    <div><span>Quality</span>{{ qualityText() }}</div>
+    <div><span>Buffer ahead</span>{{ bufferAhead().toFixed(1) }} s</div>
+    <div><span>Dropped frames</span>{{ dropped() }}</div>
+    <div><span>Speed</span>{{ speed() }}×</div>
+    <div><span>Delivery</span>{{ isHls() ? 'Adaptive chunks (HLS)' : 'Progressive (Range)' }}</div>
+  </div>
+  }
+
+  <!-- ===== settings menu ===== -->
+  @if (menuOpen()) {
+  <div class="menu" role="menu">
+    @switch (panel()) {
+    @case ('main') {
+    <button type="button" class="menu-row" (click)="panel.set('quality')">
+      <span>Quality</span><span class="menu-val">{{ qualityText() }} <app-icon name="chevron-right"
+          [size]="15" /></span>
+    </button>
+    <button type="button" class="menu-row" (click)="panel.set('speed')">
+      <span>Playback speed</span><span class="menu-val">{{ speed() === 1 ? 'Normal' : speed() + '×' }} <app-icon
+          name="chevron-right" [size]="15" /></span>
+    </button>
+    <button type="button" class="menu-row" (click)="showStats.set(!showStats()); menuOpen.set(false)">
+      <span>Playback info</span><span class="menu-val">{{ showStats() ? 'On' : 'Off' }}</span>
+    </button>
     }
+    @case ('quality') {
+    <button type="button" class="menu-head" (click)="panel.set('main')"><app-icon name="chevron-left" [size]="16" />
+      Quality</button>
+    @if (isHls() && levels().length) {
+    @for (l of levelsDesc(); track l.index) {
+    <button type="button" class="menu-row" role="menuitemradio" [attr.aria-checked]="selectedLevel() === l.index"
+      (click)="setQuality(l.index)">
+      <span class="flex items-center gap-2">
+        <span class="tick">@if (selectedLevel() === l.index) { <app-icon name="check" [size]="15" /> }</span>{{ l.label
+        }}
+        @if (l.badge) { <span class="badge">{{ l.badge }}</span> }
+      </span>
+    </button>
+    }
+    <button type="button" class="menu-row" role="menuitemradio" [attr.aria-checked]="selectedLevel() === -1"
+      (click)="setQuality(-1)">
+      <span class="flex items-center gap-2"><span class="tick">@if (selectedLevel() === -1) { <app-icon name="check"
+            [size]="15" /> }</span>Auto</span>
+    </button>
+    } @else {
+    <p class="menu-note">{{ isHls() ? 'Reading the available qualities…' : 'This video has a single quality, so there is
+      nothing to choose.' }}</p>
+    }
+    }
+    @case ('speed') {
+    <button type="button" class="menu-head" (click)="panel.set('main')"><app-icon name="chevron-left" [size]="16" />
+      Playback speed</button>
+    @for (s of speeds; track s) {
+    <button type="button" class="menu-row" role="menuitemradio" [attr.aria-checked]="speed() === s"
+      (click)="setSpeed(s)">
+      <span class="flex items-center gap-2"><span class="tick">@if (speed() === s) { <app-icon name="check"
+            [size]="15" /> }</span>{{ s === 1 ? 'Normal' : s + '×' }}</span>
+    </button>
+    }
+    }
+    }
+  </div>
+  }
 
-    @if (!playing() && !loading()) {
-      <button type="button" class="big-play" (click)="toggle()" aria-label="Play video">
-        <app-icon name="play" [size]="28" [strokeWidth]="1.5" />
+  <!-- ===== controls ===== -->
+  <div class="controls">
+    @if (!live()) {
+    <input class="seek" type="range" min="0" max="100" step="0.05" [value]="progressPercent()"
+      [style.--pct]="progressPercent() + '%'" [style.--buf]="bufferedPercent() + '%'" (input)="seek($event)"
+      aria-label="Seek" />
+    }
+    <div class="flex items-center gap-1 text-white">
+      <button type="button" class="ctl" (click)="toggle()" [attr.aria-label]="playing() ? 'Pause' : 'Play'">
+        <app-icon [name]="playing() ? 'pause' : 'play'" [size]="19" />
       </button>
-    }
-
-    <div class="controls">
-      <input
-        class="seek"
-        type="range"
-        min="0"
-        max="100"
-        step="0.1"
-        [value]="progressPercent()"
-        [style.--pct]="progressPercent() + '%'"
-        (input)="seek($event)"
-        aria-label="Seek"
-      />
-      <div class="flex items-center gap-1.5 text-white">
-        <button type="button" class="ctl" (click)="toggle()" [attr.aria-label]="playing() ? 'Pause' : 'Play'">
-          <app-icon [name]="playing() ? 'pause' : 'play'" [size]="18" />
-        </button>
-        <span class="time">{{ currentTime() | duration }} / {{ duration() | duration }}</span>
-        <span class="flex-1"></span>
-        <button type="button" class="ctl" (click)="toggleMute()" [attr.aria-label]="muted() ? 'Unmute' : 'Mute'">
-          <app-icon [name]="muted() || volume() === 0 ? 'volume-off' : 'volume'" [size]="18" />
-        </button>
-        <input
-          class="vol"
-          type="range"
-          min="0"
-          max="1"
-          step="0.05"
-          [value]="muted() ? 0 : volume()"
-          (input)="setVolume($event)"
-          aria-label="Volume"
-        />
-        <button type="button" class="ctl" (click)="toggleFullscreen()" aria-label="Fullscreen">
-          <app-icon name="fullscreen" [size]="18" />
-        </button>
-      </div>
-    </div>
-  } @else {
-    <div class="center-overlay flex-col gap-3 px-6 text-center text-white">
-      <app-icon [name]="failed() ? 'alert' : 'film'" [size]="34" [strokeWidth]="1.3" />
-      <p class="max-w-xs text-sm leading-relaxed text-white/80">
-        @if (failed()) {
-          This video could not be loaded. Check your connection and try again.
-        } @else {
-          Video playback becomes available once video storage is connected.
-        }
-      </p>
-      @if (failed()) {
-        <button type="button" class="btn-secondary btn-sm" (click)="failed.set(false); loading.set(true)">
-          <app-icon name="retry" [size]="14" /> Try again
-        </button>
+      @if (!live()) {
+      <button type="button" class="ctl" (click)="skip(-10)" aria-label="Back 10 seconds"><app-icon name="back10"
+          [size]="19" /></button>
+      <button type="button" class="ctl" (click)="skip(10)" aria-label="Forward 10 seconds"><app-icon name="forward10"
+          [size]="19" /></button>
       }
+      <button type="button" class="ctl" (click)="toggleMute()" [attr.aria-label]="muted() ? 'Unmute' : 'Mute'">
+        <app-icon [name]="muted() || volume() === 0 ? 'volume-off' : 'volume'" [size]="19" />
+      </button>
+      <input class="vol" type="range" min="0" max="1" step="0.05" [value]="muted() ? 0 : volume()"
+        (input)="setVolume($event)" aria-label="Volume" />
+      @if (live()) {
+      <button type="button" class="live-badge" [class.live-badge-on]="playing()" (click)="goLive()"
+        aria-label="Jump to live">
+        <span class="dot"></span> LIVE
+      </button>
+      } @else {
+      <span class="time">{{ currentTime() | duration }} / {{ duration() | duration }}</span>
+      }
+      <span class="flex-1"></span>
+      @if (resolution()) { <span class="res">{{ resolution() }}</span> }
+      <button type="button" class="ctl" (click)="toggleMenu()" aria-label="Settings" [attr.aria-expanded]="menuOpen()">
+        <app-icon name="settings" [size]="19" />
+      </button>
+      @if (pipSupported) {
+      <button type="button" class="ctl" (click)="togglePip()" aria-label="Picture in picture"><app-icon name="pip"
+          [size]="19" /></button>
+      }
+      <button type="button" class="ctl" (click)="toggleFullscreen()"
+        [attr.aria-label]="isFullscreen() ? 'Exit full screen' : 'Full screen'">
+        <app-icon name="fullscreen" [size]="19" />
+      </button>
     </div>
+  </div>
+  } @else {
+  <div class="center-overlay flex-col gap-3 px-6 text-center text-white">
+    <app-icon name="film" [size]="34" [strokeWidth]="1.3" />
+    <p class="max-w-xs text-sm leading-relaxed text-white/80">Video playback becomes available once video storage is
+      connected.</p>
+  </div>
   }
 </div>

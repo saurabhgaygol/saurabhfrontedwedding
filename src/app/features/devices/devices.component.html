@@ -1,0 +1,71 @@
+<div class="page-enter">
+    <app-page-header eyebrow="Cameras" title="Devices"
+        subtitle="Phones and laptops that send photos from the cameras. A device appears here after the photographer signs in on it." />
+
+    <section class="grid grid-cols-1 gap-3 min-[480px]:grid-cols-3 sm:gap-4" aria-label="Device totals">
+        <app-stat-card label="Online now" icon="camera" [value]="onlineCount() + ' of ' + devices().length"
+            hint="Seen in the last 2 minutes" />
+        <app-stat-card label="Waiting to upload" icon="upload" [value]="queueTotal()"
+            [tone]="queueTotal() > 200 ? 'warn' : 'neutral'" hint="Photos queued on devices" />
+        <app-stat-card label="Uploaded today" icon="image" [value]="uploadedTodayTotal()" hint="From all devices" />
+    </section>
+
+    @if (devices().length === 0) {
+    <div class="card mt-6">
+        <app-empty-state icon="camera" title="No devices yet"
+            message="Sign in on a phone or laptop with the photographer app and it will show up here." />
+    </div>
+    } @else {
+    <div class="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        @for (d of devices(); track d.id) {
+        <article class="card card-pad">
+            <div class="flex items-start justify-between gap-3">
+                <div class="flex min-w-0 items-center gap-3">
+                    <span class="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-gold-50 text-gold-600">
+                        <app-icon [name]="d.type === 'LAPTOP' ? 'laptop' : 'phone'" [size]="20" />
+                    </span>
+                    <div class="min-w-0">
+                        <h3 class="truncate font-display text-xl font-semibold leading-tight">{{ d.name }}</h3>
+                        <p class="truncate text-[13px] text-ink-soft">{{ d.owner }} · {{ d.type === 'LAPTOP' ? 'Laptop'
+                            : 'Mobile' }}</p>
+                    </div>
+                </div>
+                @if (d.disabled) {
+                <span class="chip bg-cream text-ink-mute">Disabled</span>
+                } @else if (isOnline(d)) {
+                <span class="chip bg-green-50 text-ok">Online</span>
+                } @else {
+                <span class="chip bg-gold-50 text-gold-700">Offline</span>
+                }
+            </div>
+
+            <dl class="mt-5 space-y-2.5 text-sm">
+                <div class="flex justify-between gap-4">
+                    <dt class="text-ink-mute">Last seen</dt>
+                    <dd class="text-right font-medium">{{ d.lastSeenAt | timeAgo }}</dd>
+                </div>
+                <div class="flex justify-between gap-4">
+                    <dt class="text-ink-mute">Sending to</dt>
+                    <dd class="text-right font-medium">{{ d.eventName ?? 'No event chosen' }}</dd>
+                </div>
+                <div class="flex justify-between gap-4">
+                    <dt class="text-ink-mute">Waiting in queue</dt>
+                    <dd class="text-right font-medium">{{ d.queueCount }} photos</dd>
+                </div>
+                <div class="flex justify-between gap-4">
+                    <dt class="text-ink-mute">Uploaded today</dt>
+                    <dd class="text-right font-medium">{{ d.uploadedToday }} photos</dd>
+                </div>
+            </dl>
+
+            <div class="gold-rule my-4"></div>
+            <button type="button" class="w-full" [class]="d.disabled ? 'btn-primary' : 'btn-secondary !text-danger'"
+                (click)="toggle(d)">
+                <app-icon [name]="d.disabled ? 'check' : 'lock'" [size]="16" /> {{ d.disabled ? 'Enable device' :
+                'Disable device' }}
+            </button>
+        </article>
+        }
+    </div>
+    }
+</div>

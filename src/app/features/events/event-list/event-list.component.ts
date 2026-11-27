@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Observable } from 'rxjs';
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { EventInput, WeddingEvent } from '../../../core/models/models';
+import { EventInput, PublishMode, WeddingEvent } from '../../../core/models/models';
 import { ConfirmService } from '../../../core/services/confirm.service';
 import { EventService } from '../../../core/services/event.service';
 import { MediaService } from '../../../core/services/media.service';
@@ -55,6 +55,7 @@ export class EventListComponent {
     location: ['', [Validators.maxLength(200)]],
     description: ['', [Validators.maxLength(400)]],
     uploadsEnabled: [true],
+    publishMode: ['AUTO' as PublishMode],
   });
 
   openCreate(): void {
@@ -66,6 +67,7 @@ export class EventListComponent {
       location: this.wedding()?.location ?? '',
       description: '',
       uploadsEnabled: true,
+      publishMode: 'AUTO',
     });
     this.dialogOpen.set(true);
   }
@@ -79,6 +81,7 @@ export class EventListComponent {
       location: event.location,
       description: event.description,
       uploadsEnabled: event.uploadsEnabled,
+      publishMode: event.publishMode ?? 'AUTO',
     });
     this.dialogOpen.set(true);
   }

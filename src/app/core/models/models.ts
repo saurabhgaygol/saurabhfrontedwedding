@@ -18,6 +18,9 @@ export type WeddingStatus = 'DRAFT' | 'ACTIVE' | 'COMPLETED' | 'ARCHIVED';
 export type AccessMode = 'PRIVATE_INVITE' | 'ANYONE_WITH_LINK' | 'ADMIN_ONLY';
 export type GalleryVisibility = 'GUESTS_ONLY' | 'ANYONE_WITH_LINK' | 'ADMIN_ONLY';
 
+/** How strictly blurry photos are rejected. LOW rejects only very blurry photos. */
+export type BlurLevel = 'LOW' | 'MEDIUM' | 'HIGH';
+
 export interface Wedding {
   id: number;
   slug: string;
@@ -35,6 +38,10 @@ export interface Wedding {
   allowVideoUploads: boolean;
   requireModeration: boolean;
   allowGuestDownloads: boolean;
+  /** Photos blurrier than this level are rejected automatically. */
+  blurLevel: BlurLevel;
+  /** When on, this wedding's originals are never moved off Server 1 by the disk cleanup. */
+  protectFromCleanup: boolean;
   /** Visual seed used for placeholder cover art until real covers exist. */
   coverSeed: number;
   coverUrl?: string | null;
@@ -55,6 +62,9 @@ export type WeddingInput = Omit<Wedding, 'id' | 'createdAt' | 'coverSeed'>;
 
 /* ---------------- Events ---------------- */
 
+/** AUTO: photos go live as soon as they are processed. REVIEW: they wait for approval first. */
+export type PublishMode = 'AUTO' | 'REVIEW';
+
 export interface WeddingEvent {
   id: number;
   weddingId: number;
@@ -66,6 +76,7 @@ export interface WeddingEvent {
   location: string;
   description: string;
   uploadsEnabled: boolean;
+  publishMode: PublishMode;
   coverSeed: number;
 }
 
@@ -103,6 +114,10 @@ export type GuestInput = Pick<
 export type MediaType = 'PHOTO' | 'VIDEO';
 export type ModerationStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
 export type UploadStatus = 'COMPLETED' | 'PROCESSING' | 'FAILED';
+/** Why a photo was auto-rejected (set by the server). */
+export type RejectReason = 'BLUR';
+/** Where the original file lives now. Older originals move to Server 2 when Server 1 disk is nearly full. */
+export type OriginalLocation = 'SERVER_1' | 'SERVER_2';
 
 export interface MediaItem {
   id: number;
@@ -118,6 +133,10 @@ export interface MediaItem {
   durationSeconds: number | null;
   uploadStatus: UploadStatus;
   moderationStatus: ModerationStatus;
+  /** Set when the server rejected the photo automatically (e.g. too blurry). */
+  rejectReason?: RejectReason | null;
+  /** Defaults to SERVER_1 when missing. */
+  originalLocation?: OriginalLocation;
   /** Visual seed for placeholder thumbnails. */
   seed: number;
   /** Set once real thumbnails exist. */
@@ -134,9 +153,29 @@ export interface MediaFilter {
   guestId?: number | null;
   type?: MediaType | null;
   moderation?: ModerationStatus | null;
+  rejectReason?: RejectReason | null;
   search?: string;
   sort?: MediaSort;
   showDeleted?: boolean;
+}
+
+/* ---------------- Devices (photographer phones and laptops) ---------------- */
+
+export type DeviceType = 'MOBILE' | 'LAPTOP';
+
+export interface Device {
+  id: number;
+  name: string;
+  type: DeviceType;
+  /** Photographer or staff member who signed in on this device. */
+  owner: string;
+  lastSeenAt: string;
+  /** Photos waiting on the device to be uploaded. */
+  queueCount: number;
+  uploadedToday: number;
+  /** Event the device is currently sending photos to. */
+  eventName: string | null;
+  disabled: boolean;
 }
 
 /* ---------------- Processing / AI studio ---------------- */

@@ -42,8 +42,10 @@ export class AdminLayoutComponent {
 
   readonly nav: NavItem[] = [
     { label: 'Dashboard', path: '/admin/dashboard', icon: 'dashboard' },
+    { label: 'Live', path: '/admin/live', icon: 'video' },
     { label: 'Weddings', path: '/admin/weddings', icon: 'heart' },
     { label: 'Media library', path: '/admin/media', icon: 'image' },
+    { label: 'Devices', path: '/admin/devices', icon: 'camera' },
     { label: 'Video Studio', path: '/admin/video-studio', icon: 'sparkles', badge: 'Soon' },
     { label: 'Settings', path: '/admin/settings', icon: 'settings' },
   ];

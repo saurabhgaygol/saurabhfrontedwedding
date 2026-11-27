@@ -161,6 +161,36 @@
           </label>
         </div>
       </section>
+
+      <!-- ============ Photo quality & storage ============ -->
+      <section class="card card-pad" aria-labelledby="quality">
+        <h2 id="quality" class="text-2xl font-semibold">Photo quality &amp; storage</h2>
+        <fieldset class="mt-4">
+          <legend class="label">Blur check</legend>
+          <p class="mb-3 text-[13px] text-ink-soft">Blurry photos are rejected automatically. You can still approve any
+            of them from the media library.</p>
+          <div class="grid gap-2.5">
+            @for (m of blurLevels; track m.value) {
+            <label class="choice" [class.choice-on]="form.controls.blurLevel.value === m.value">
+              <input type="radio" class="sr-only" formControlName="blurLevel" [value]="m.value" />
+              <span class="radio-dot"></span>
+              <span>
+                <span class="block text-sm font-medium">{{ m.label }}</span>
+                <span class="mt-0.5 block text-[13px] text-ink-soft">{{ m.description }}</span>
+              </span>
+            </label>
+            }
+          </div>
+        </fieldset>
+        <div class="mt-5 divide-y divide-line/70 border-t border-line/70">
+          <label class="toggle-row">
+            <span><span class="block text-sm font-medium">Protect from cleanup</span><span
+                class="block text-[13px] text-ink-soft">When Server 1 disk is almost full, this wedding's originals stay
+                on Server 1 and are never moved to Server 2.</span></span>
+            <input type="checkbox" class="switch" formControlName="protectFromCleanup" />
+          </label>
+        </div>
+      </section>
     </div>
 
     <!-- ============ Side column ============ -->

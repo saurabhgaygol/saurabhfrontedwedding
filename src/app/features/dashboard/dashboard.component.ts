@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { DashboardService } from '../../core/services/dashboard.service';
+import { SettingsService } from '../../core/services/settings.service';
 import { WeddingService } from '../../core/services/wedding.service';
 import { FileSizePipe, TimeAgoPipe } from '../../shared/pipes/format.pipes';
 import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state.component';
@@ -36,7 +37,7 @@ const ACTIVITY_ICONS: Record<ActivityItem['kind'], IconName> = {
 
 @Component({
   selector: 'app-dashboard',
-  imports: [DatePipe, 
+  imports: [DatePipe,
     RouterLink,
     PageHeaderComponent,
     StatCardComponent,
@@ -54,10 +55,27 @@ export class DashboardComponent {
   private readonly dashboard = inject(DashboardService);
   private readonly weddings = inject(WeddingService);
   private readonly auth = inject(AuthService);
+  private readonly settings = inject(SettingsService);
 
   readonly ready = this.dashboard.ready;
   readonly stats = this.dashboard.stats;
   readonly activities = this.dashboard.activities;
+
+  /** Server 1 disk level and backup state, shown on the Storage card. */
+  private readonly server1Percent = computed(() => {
+    const d = this.settings.disks().find((x) => x.id === 'server1');
+    return d ? Math.round((d.usedGb / d.totalGb) * 100) : 0;
+  });
+  readonly storageHint = computed(
+    () => `Server 1 disk ${this.server1Percent()}% · backup ${this.settings.backup().verifiedPercent}%`,
+  );
+  readonly storageTone = computed<'neutral' | 'warn' | 'danger'>(() => {
+    const p = this.server1Percent();
+    const c = this.settings.cleanup();
+    if (p >= c.urgentPercent) return 'danger';
+    if (p >= c.warnPercent || this.settings.backup().verifiedPercent < 95) return 'warn';
+    return 'neutral';
+  });
 
   readonly firstName = computed(() => (this.auth.user()?.name ?? '').split(' ')[0] || 'there');
 

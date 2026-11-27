@@ -50,6 +50,10 @@ export const ICONS = {
   'arrow-right': ['M5 12h14', 'M13 6l6 6-6 6'],
   'arrow-left': ['M19 12H5', 'M11 6l-6 6 6 6'],
   file: ['M6 3h8l5 5v13H6z', 'M14 3v5h5'],
+  back10: ['M5 12a7 7 0 1 1 2.2 5.1', 'M5 6v6h6'],
+  forward10: ['M19 12a7 7 0 1 0-2.2 5.1', 'M19 6v6h-6'],
+  pip: ['M3 5h18v14H3z', 'M12 12h6v4h-6z'],
+  laptop: ['M5 6h14v9H5z', 'M2.5 19h19'],
 } as const;
 
 export type IconName = keyof typeof ICONS;

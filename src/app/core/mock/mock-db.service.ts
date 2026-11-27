@@ -79,6 +79,8 @@ function seedWeddings(): Wedding[] {
     allowVideoUploads: true,
     requireModeration: true,
     allowGuestDownloads: true,
+    blurLevel: 'LOW',
+    protectFromCleanup: false,
     coverUrl: null,
   } as const;
   return [
@@ -136,6 +138,7 @@ function seedEvents(): WeddingEvent[] {
     location,
     description,
     uploadsEnabled: true,
+    publishMode: 'AUTO',
     coverSeed: seed,
   });
   return [
@@ -236,6 +239,9 @@ function seedMedia(guests: Guest[], events: WeddingEvent[]): MediaItem[] {
         durationSeconds: isVideo ? Math.floor(8 + rand() * 170) : null,
         uploadStatus: failed ? 'FAILED' : 'COMPLETED',
         moderationStatus: rejected ? 'REJECTED' : pending ? 'PENDING' : 'APPROVED',
+        rejectReason: rejected && id % 3 !== 0 ? 'BLUR' : null,
+        originalLocation:
+          !isVideo && Date.now() - ts.getTime() > 60 * 24 * 3600 * 1000 ? 'SERVER_2' : 'SERVER_1',
         seed: Math.floor(rand() * 1000),
         thumbnailUrl: null,
         createdAt: ts.toISOString(),

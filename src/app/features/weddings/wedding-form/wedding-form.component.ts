@@ -8,7 +8,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { AccessMode, GalleryVisibility, WeddingInput, WeddingStatus } from '../../../core/models/models';
+import { AccessMode, BlurLevel, GalleryVisibility, WeddingInput, WeddingStatus } from '../../../core/models/models';
 import { ToastService } from '../../../core/services/toast.service';
 import { WeddingService } from '../../../core/services/wedding.service';
 import { APP_CONFIG } from '../../../core/config/app-config';
@@ -62,6 +62,12 @@ export class WeddingFormComponent {
     { value: 'ADMIN_ONLY', label: 'Admin only', description: 'Gallery stays private to your team.' },
   ];
 
+  readonly blurLevels: Choice<BlurLevel>[] = [
+    { value: 'LOW', label: 'Low (recommended)', description: 'Only very blurry photos are rejected. Slightly soft photos are kept.' },
+    { value: 'MEDIUM', label: 'Medium', description: 'Rejects clearly blurry photos.' },
+    { value: 'HIGH', label: 'High', description: 'Rejects anything that is not sharp. Some good photos may be rejected.' },
+  ];
+
   readonly statuses: Array<{ value: WeddingStatus; label: string }> = [
     { value: 'DRAFT', label: 'Draft' },
     { value: 'ACTIVE', label: 'Active' },
@@ -84,6 +90,8 @@ export class WeddingFormComponent {
     allowVideoUploads: [true],
     requireModeration: [true],
     allowGuestDownloads: [true],
+    blurLevel: ['LOW' as BlurLevel],
+    protectFromCleanup: [false],
   }, { validators: [(c: AbstractControl) => this.slugAvailableValidator(c)] });
 
   readonly slugValue = signal('');

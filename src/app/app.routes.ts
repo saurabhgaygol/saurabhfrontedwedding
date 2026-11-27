@@ -39,6 +39,11 @@ export const routes: Routes = [
           import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
       },
       {
+        path: 'live',
+        title: 'Live · Saurabh Wedding Media',
+        loadComponent: () => import('./features/live/live.component').then((m) => m.LiveComponent),
+      },
+      {
         path: 'weddings',
         title: 'Weddings · Saurabh Wedding Media',
         loadComponent: () =>
@@ -107,6 +112,11 @@ export const routes: Routes = [
         title: 'Media library · Saurabh Wedding Media',
         loadComponent: () =>
           import('./features/media/media-browser/media-browser.component').then((m) => m.MediaBrowserComponent),
+      },
+      {
+        path: 'devices',
+        title: 'Devices · Saurabh Wedding Media',
+        loadComponent: () => import('./features/devices/devices.component').then((m) => m.DevicesComponent),
       },
       {
         path: 'video-studio',
