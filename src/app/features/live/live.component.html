@@ -26,12 +26,78 @@
 
     <div class="grid gap-6 xl:grid-cols-[1fr_320px]">
         <section class="min-w-0" aria-label="Live player">
-            <app-video-player [src]="activeUrl()" [live]="true" [autoplay]="true" [fit]="fit()" [filter]="filter()"
-                background="#0d0b08" />
+            <div #stage class="relative [&:fullscreen]:bg-black" (fullscreenchange)="onStageFullscreen()">
+                <app-video-player [src]="activeUrl()" [live]="true" [autoplay]="true" [fit]="fit()" [filter]="filter()"
+                    background="#0d0b08" />
+
+                <!-- Preview only: with no real GPU server there is no stream to switch, so the chosen video is shown here. -->
+                @if (sw.isSample && sw.state().mode !== 'LIVE' && sw.current(); as clip) {
+                @if (!stageFull()) {
+                <div class="absolute inset-0 z-10 flex flex-col justify-between overflow-hidden rounded-[inherit] p-4 text-white"
+                    [style.background]="cover(clip.seed)" role="status" aria-live="polite">
+                    <div class="flex items-start justify-between gap-2">
+                        <span class="rounded bg-ink/70 px-2 py-1 text-xs font-semibold">
+                            {{ sw.state().mode === 'VIDEO' ? 'Playing video' : 'Video paused' }} · the live is stopped
+                        </span>
+                        <span class="rounded bg-ink/70 px-2 py-1 text-[11px]">Sample preview</span>
+                    </div>
+                    <div class="grid place-items-center">
+                        <span class="grid h-16 w-16 place-items-center rounded-full bg-ink/55">
+                            <app-icon [name]="sw.state().mode === 'VIDEO' ? 'pause' : 'play'" [size]="30" />
+                        </span>
+                    </div>
+                    <div>
+                        <p class="truncate text-lg font-semibold drop-shadow">{{ clip.name }}</p>
+                        <div class="mt-2 h-1.5 overflow-hidden rounded-full bg-white/40">
+                            <div class="h-full rounded-full bg-white transition-all"
+                                [style.width.%]="(sw.state().positionSeconds / clip.durationSeconds) * 100"></div>
+                        </div>
+                        <p class="mt-1 text-xs drop-shadow">{{ sw.state().positionSeconds | duration }} / {{
+                            clip.durationSeconds | duration }}</p>
+                    </div>
+                </div>
+                } @else {
+                <!-- Full screen: same look as the live player on the wall: picture fills the screen, gold seek bar, control bar that hides when the mouse is still. -->
+                <div class="fs" [class.fs-idle]="controlsHidden() && sw.state().mode === 'VIDEO'" role="status"
+                    aria-live="polite" (pointermove)="wake()">
+                    <div class="fs-picture" [style.background]="cover(clip.seed)" (click)="togglePlay()"
+                        (dblclick)="fullscreen()"></div>
+                    @if (sw.state().mode !== 'VIDEO') {
+                    <button type="button" class="fs-bigplay" (click)="togglePlay()" aria-label="Play video">
+                        <app-icon name="play" [size]="28" [strokeWidth]="1.5" />
+                    </button>
+                    }
+                    <div class="fs-controls">
+                        <input class="fs-seek" type="range" min="0" max="100" step="0.05" [value]="progressPercent()"
+                            [style.--pct]="progressPercent() + '%'" (input)="seekTo($event)" aria-label="Seek" />
+                        <div class="flex items-center gap-1 text-white">
+                            <button type="button" class="fs-ctl" (click)="togglePlay()"
+                                [attr.aria-label]="sw.state().mode === 'VIDEO' ? 'Pause' : 'Play'">
+                                <app-icon [name]="sw.state().mode === 'VIDEO' ? 'pause' : 'play'" [size]="19" />
+                            </button>
+                            <button type="button" class="fs-ctl" (click)="skip(-10)"
+                                aria-label="Back 10 seconds"><app-icon name="back10" [size]="19" /></button>
+                            <button type="button" class="fs-ctl" (click)="skip(10)"
+                                aria-label="Forward 10 seconds"><app-icon name="forward10" [size]="19" /></button>
+                            <button type="button" class="fs-live" (click)="goLive()" aria-label="Back to live">
+                                <span class="fs-dot"></span> LIVE
+                            </button>
+                            <span class="fs-time">{{ sw.state().positionSeconds | duration }} / {{ clip.durationSeconds
+                                | duration }}</span>
+                            <span class="flex-1"></span>
+                            <button type="button" class="fs-ctl" aria-label="Exit full screen" (click)="fullscreen()">
+                                <app-icon name="fullscreen" [size]="19" />
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                }
+                }
+            </div>
 
             <div class="mt-4 flex flex-wrap items-center gap-3">
-                <button type="button" class="btn-primary" (click)="player().toggleFullscreen()"
-                    [disabled]="!activeUrl()">
+                <button type="button" class="btn-primary" (click)="fullscreen()"
+                    [disabled]="!activeUrl() && !previewShown()">
                     <app-icon name="fullscreen" [size]="17" /> Full screen (LED wall)
                 </button>
                 <p class="text-[13px] text-ink-soft">
@@ -39,54 +105,173 @@
                     picture-in-picture · double-click the middle for full screen.
                 </p>
             </div>
+
         </section>
 
-        <aside class="card card-pad h-fit" aria-labelledby="adj">
-            <h2 id="adj" class="text-xl font-semibold">Adjust picture</h2>
-
-            <div class="mt-4">
-                <label class="label" for="quality">Quality</label>
-                <select id="quality" class="input" [disabled]="player().levels().length === 0"
-                    (change)="setQuality($any($event.target).value)">
-                    <option value="-1" [selected]="player().selectedLevel() === -1">Auto</option>
-                    @for (l of player().levelsDesc(); track l.index) {
-                    <option [value]="l.index" [selected]="player().selectedLevel() === l.index">{{ l.label }}{{ l.badge
-                        ? ' · ' + l.badge : '' }}</option>
-                    }
-                </select>
-                <p class="mt-1.5 text-[12.5px] text-ink-soft">
-                    @if (!activeUrl()) { Connect a stream first. }
-                    @else if (player().levels().length) { Now playing {{ player().resolution() || '…' }}. Pick a fixed
-                    size for a steady LED picture. }
-                    @else { This stream has a single quality, so there is nothing to choose. }
-                </p>
-            </div>
-
-            <div class="mt-5">
-                <span class="label">Fit to screen</span>
-                <div class="seg" role="group" aria-label="Fit to screen">
-                    <button type="button" [class.seg-on]="fit() === 'contain'" (click)="fit.set('contain')">Fit</button>
-                    <button type="button" [class.seg-on]="fit() === 'cover'" (click)="fit.set('cover')">Fill</button>
-                    <button type="button" [class.seg-on]="fit() === 'fill'" (click)="fit.set('fill')">Stretch</button>
+        <div class="min-w-0 space-y-6">
+            <section class="card card-pad" aria-labelledby="sw">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 id="sw" class="text-xl font-semibold">Play another video</h2>
+                    @if (sw.isSample) { <span class="chip bg-cream text-ink-mute">Sample</span> }
                 </div>
-                <p class="mt-1.5 text-[12.5px] text-ink-soft">Fit keeps the whole picture. Fill crops the edges to cover
-                    the wall. Stretch ignores the shape.</p>
-            </div>
 
-            <div class="mt-5">
-                <label class="label" for="bright">Brightness <span class="font-normal text-ink-mute">{{ brightness()
-                        }}%</span></label>
-                <input id="bright" class="range" type="range" min="50" max="150" [value]="brightness()"
-                    (input)="brightness.set(+$any($event.target).value)" />
-            </div>
-            <div class="mt-4">
-                <label class="label" for="contrast">Contrast <span class="font-normal text-ink-mute">{{ contrast()
-                        }}%</span></label>
-                <input id="contrast" class="range" type="range" min="50" max="150" [value]="contrast()"
-                    (input)="contrast.set(+$any($event.target).value)" />
-            </div>
+                @if (!sw.available) {
+                <p class="mt-3 text-[13px] text-ink-soft">Not connected yet. Once the GPU server is connected, you can
+                    hold the
+                    live here and play one of its ready videos for a while.</p>
+                } @else {
+                <p class="mt-3 flex items-center gap-2 text-sm font-medium">
+                    @switch (sw.state().mode) {
+                    @case ('LIVE') { <span class="inline-block h-2.5 w-2.5 rounded-full bg-danger"></span> Guests see
+                    the LIVE }
+                    @case ('VIDEO') { <app-icon name="play" [size]="15" /> Playing: {{ sw.current()?.name }} ·
+                    {{ sw.state().positionSeconds | duration }} / {{ sw.current()?.durationSeconds | duration }} }
+                    @case ('HELD') { <app-icon name="pause" [size]="15" /> Video paused: {{ sw.current()?.name }} }
+                    }
+                </p>
 
-            <button type="button" class="btn-secondary mt-5 w-full" (click)="resetPicture()">Reset picture</button>
-        </aside>
+                @if (sw.state().mode === 'LIVE') {
+                <p class="mt-3 text-[13px] text-ink-soft">Pick a video from the gallery under the player. The live stops
+                    while it
+                    plays.</p>
+                } @else {
+                <div class="mt-4 grid grid-cols-2 gap-2">
+                    @if (sw.state().mode === 'VIDEO') {
+                    <button type="button" class="btn-secondary" [disabled]="sw.busy()" (click)="sw.pause()"><app-icon
+                            name="pause" [size]="16" /> Pause</button>
+                    } @else {
+                    <button type="button" class="btn-secondary" [disabled]="sw.busy()" (click)="sw.resume()"><app-icon
+                            name="play" [size]="16" /> Resume</button>
+                    }
+                    <button type="button" class="btn-primary" [disabled]="sw.busy()" (click)="goLive()">Back to
+                        live</button>
+                </div>
+                <p class="mt-3 text-[12.5px] text-ink-soft">When the video ends the live comes back by itself. Click
+                    another
+                    video to play that one instead.</p>
+                }
+                @if (sw.error()) { <p class="mt-3 text-[13px] text-danger">{{ sw.error() }}</p> }
+                }
+            </section>
+
+            <aside class="card card-pad h-fit" aria-labelledby="adj">
+                <button type="button" class="flex w-full items-center justify-between gap-2 text-left"
+                    [attr.aria-expanded]="adjustOpen()" aria-controls="adj-body"
+                    (click)="adjustOpen.set(!adjustOpen())">
+                    <h2 id="adj" class="text-xl font-semibold">Adjust picture</h2>
+                    <app-icon [name]="adjustOpen() ? 'chevron-down' : 'chevron-right'" [size]="18" />
+                </button>
+
+                @if (adjustOpen()) {
+                <div id="adj-body">
+                    <div class="mt-4">
+                        <label class="label" for="quality">Quality</label>
+                        <select id="quality" class="input" [disabled]="player().levels().length === 0"
+                            (change)="setQuality($any($event.target).value)">
+                            <option value="-1" [selected]="player().selectedLevel() === -1">Auto</option>
+                            @for (l of player().levelsDesc(); track l.index) {
+                            <option [value]="l.index" [selected]="player().selectedLevel() === l.index">{{ l.label }}{{
+                                l.badge
+                                ? ' · ' + l.badge : '' }}</option>
+                            }
+                        </select>
+                        <p class="mt-1.5 text-[12.5px] text-ink-soft">
+                            @if (!activeUrl()) { Connect a stream first. }
+                            @else if (player().levels().length) { Now playing {{ player().resolution() || '…' }}. Pick a
+                            fixed
+                            size for a steady LED picture. }
+                            @else { This stream has a single quality, so there is nothing to choose. }
+                        </p>
+                    </div>
+
+                    <div class="mt-5">
+                        <span class="label">Fit to screen</span>
+                        <div class="seg" role="group" aria-label="Fit to screen">
+                            <button type="button" [class.seg-on]="fit() === 'contain'"
+                                (click)="fit.set('contain')">Fit</button>
+                            <button type="button" [class.seg-on]="fit() === 'cover'"
+                                (click)="fit.set('cover')">Fill</button>
+                            <button type="button" [class.seg-on]="fit() === 'fill'"
+                                (click)="fit.set('fill')">Stretch</button>
+                        </div>
+                        <p class="mt-1.5 text-[12.5px] text-ink-soft">Fit keeps the whole picture. Fill crops the edges
+                            to cover
+                            the wall. Stretch ignores the shape.</p>
+                    </div>
+
+                    <div class="mt-5">
+                        <label class="label" for="bright">Brightness <span class="font-normal text-ink-mute">{{
+                                brightness()
+                                }}%</span></label>
+                        <input id="bright" class="range" type="range" min="50" max="150" [value]="brightness()"
+                            (input)="brightness.set(+$any($event.target).value)" />
+                    </div>
+                    <div class="mt-4">
+                        <label class="label" for="contrast">Contrast <span class="font-normal text-ink-mute">{{
+                                contrast()
+                                }}%</span></label>
+                        <input id="contrast" class="range" type="range" min="50" max="150" [value]="contrast()"
+                            (input)="contrast.set(+$any($event.target).value)" />
+                    </div>
+
+                    <button type="button" class="btn-secondary mt-5 w-full" (click)="resetPicture()">Reset
+                        picture</button>
+                </div>
+                }
+            </aside>
+        </div>
     </div>
+
+    @if (sw.available) {
+    <section class="card card-pad mt-6" aria-labelledby="gal">
+        <div class="flex items-center justify-between gap-2">
+            <h2 id="gal" class="text-xl font-semibold">Ready videos</h2>
+            <span class="text-xs text-ink-mute">GPU server + Server 2 · a video on both is shown once</span>
+        </div>
+        @if (sw.clips().length === 0) {
+        <p class="mt-3 text-[13px] text-ink-soft">No videos found yet.</p>
+        } @else {
+        <ul class="mt-4 grid max-h-[26rem] grid-cols-2 gap-3 overflow-y-auto overscroll-contain p-1 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+            aria-label="Ready videos list">
+            @for (c of sw.clips(); track c.id) {
+            <li>
+                <button type="button" class="group block w-full overflow-hidden rounded-xl border text-left transition"
+                    [class.border-gold-400]="sw.state().clipId === c.id"
+                    [class.border-line]="sw.state().clipId !== c.id" [class.ring-2]="sw.state().clipId === c.id"
+                    [class.ring-gold-300]="sw.state().clipId === c.id" [disabled]="sw.busy()" (click)="playClip(c)"
+                    [attr.aria-label]="'Play ' + c.name">
+                    <span class="relative block aspect-video" [style.background]="cover(c.seed)">
+                        @if (c.thumbnailUrl) {
+                        <img [src]="c.thumbnailUrl" [alt]="c.name" loading="lazy" class="h-full w-full object-cover" />
+                        }
+                        <span class="absolute inset-0 grid place-items-center text-white/85">
+                            <app-icon
+                                [name]="sw.state().clipId === c.id && sw.state().mode === 'VIDEO' ? 'pause' : 'play'"
+                                [size]="24" />
+                        </span>
+                        <span
+                            class="absolute bottom-1 right-1 rounded bg-ink/70 px-1.5 py-0.5 text-[10px] font-medium text-white">{{
+                            c.durationSeconds | duration }}</span>
+                        @if (sw.state().clipId === c.id) {
+                        <span
+                            class="absolute left-1 top-1 rounded bg-gold-500 px-1.5 py-0.5 text-[10px] font-semibold text-white">{{
+                            sw.state().mode === 'VIDEO' ? 'Playing' : 'Paused' }}</span>
+                        }
+                    </span>
+                    <span class="block p-2.5">
+                        <span class="block truncate text-[13px] font-medium">{{ c.name }}</span>
+                        <span class="mt-1 flex flex-wrap gap-1">
+                            @for (l of c.locations; track l) {
+                            <span class="chip bg-cream text-[10px] text-ink-mute">{{ l === 'GPU' ? 'GPU' : 'Server 2'
+                                }}</span>
+                            }
+                        </span>
+                    </span>
+                </button>
+            </li>
+            }
+        </ul>
+        }
+    </section>
+    }
 </div>

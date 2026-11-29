@@ -74,6 +74,11 @@
         }
       </p>
       <div class="flex gap-2">
+        @if (!showTrash()) {
+        <button type="button" class="btn-primary btn-sm" (click)="importOpen.set(true)">
+          <app-icon name="upload" [size]="15" /> Upload from laptop
+        </button>
+        }
         <button type="button" class="btn-ghost btn-sm" [class.!bg-cream]="showTrash()"
           (click)="showTrash.set(!showTrash()); clearSelection()">
           <app-icon name="trash" [size]="15" /> {{ showTrash() ? 'Back to library' : 'Trash' }}
@@ -249,3 +254,5 @@
   </div>
   }
 </app-modal>
+
+<app-media-import [open]="importOpen()" [weddingId]="activeWeddingId()" (closed)="importOpen.set(false)" />

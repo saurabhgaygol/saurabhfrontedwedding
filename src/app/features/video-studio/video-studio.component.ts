@@ -16,7 +16,7 @@ const JOB_LABEL: Record<JobType, string> = {
 };
 
 /**
- * Video Studio — layout for the future GPU pipeline.
+ * Video Studio — layout for the future GPU pipeline, with what each server does.
  * Nothing here is functional yet: there is no worker, so creating or retrying
  * jobs is intentionally disabled and the sample rows are labelled as samples.
  */
@@ -47,8 +47,56 @@ export class VideoStudioComponent {
   readonly pipeline = [
     { icon: 'upload', title: 'Create job', text: 'Job is stored in MySQL with the chosen photos and videos.' },
     { icon: 'server', title: 'Queue', text: 'A Kafka event carries only IDs and storage references.' },
-    { icon: 'sparkles', title: 'GPU worker', text: 'Analyses, edits, colour-grades and renders the film.' },
-    { icon: 'film', title: 'Final output', text: 'Rendered file is stored on the video server.' },
+    { icon: 'sparkles', title: 'GPU worker', text: 'Takes the source videos from Server 3, then edits, colour-grades and renders the film.' },
+    { icon: 'film', title: 'Final output', text: 'The finished film is saved on Server 3 (the video server).' },
+    { icon: 'shield', title: 'Backup copy', text: 'One backup copy of every final video is kept on Server 2.' },
+  ] as const;
+
+  /** What each server does. Plan only: no server is connected while the backend is not built. */
+  readonly servers = [
+    {
+      name: 'Server 1',
+      role: 'App and photos',
+      specs: '10 GB RAM · 2 CPU · 150 GB · 2 Gbps',
+      points: [
+        'Runs the Angular app, Spring Boot API, MySQL, Redis, Kafka and Nginx.',
+        'Stores every original photo; guests download their photos from here.',
+        'When the disk reaches 96%, the oldest photo that already has a verified backup is removed first.',
+        'Holds the 10 ready videos shown to extra guests when live is full.',
+      ],
+    },
+    {
+      name: 'Server 2',
+      role: 'Backup and thumbnails',
+      specs: '2 Gbps port',
+      points: [
+        'Makes thumbnails and previews.',
+        'Keeps a backup copy of every original photo, checked with a checksum.',
+        'Keeps one backup copy of every final video made by the GPU.',
+        'If Server 1 goes down, serves the photos until Server 1 is restored.',
+      ],
+    },
+    {
+      name: 'Server 3',
+      role: 'Videos and live',
+      specs: '12 GB RAM · 2 CPU · 200 GB',
+      points: [
+        'Stores all videos, including the final films from the GPU. Admin uploaded videos come here.',
+        'The GPU takes its source videos from here and saves the finished film back here.',
+        'Live: pulls the chunks from the GPU, caches them in RAM and sends them to guests. Guest quality follows the load (1080p down to 360p).',
+        'Saves every finished live as a recording; guests see a random one while no live is running.',
+      ],
+    },
+    {
+      name: 'GPU server',
+      role: 'Live encoding and AI films',
+      specs: 'RTX 5090',
+      points: [
+        'Takes the live feed from OBS and makes all the qualities. Guests never connect to it.',
+        'Edits, colour-grades and renders the cinematic films and Instagram reels.',
+        'Result of every job goes to Server 3.',
+      ],
+    },
   ] as const;
 
   typeLabel(type: JobType): string {

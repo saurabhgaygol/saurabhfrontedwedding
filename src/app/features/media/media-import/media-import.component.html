@@ -1,0 +1,144 @@
+<app-modal [open]="open()" size="lg" title="Upload from your laptop"
+    subtitle="Pick a folder. Files already on the server are skipped; only new ones are uploaded." (closed)="close()">
+
+    <div class="grid gap-3 sm:grid-cols-2">
+        <label class="block text-sm">
+            <span class="mb-1 block font-medium text-ink-soft">Wedding</span>
+            <select class="input" aria-label="Wedding" [disabled]="started() && !finished()"
+                (change)="chooseWedding($event)">
+                <option value="">Select a wedding…</option>
+                @for (w of weddingOptions(); track w.id) {
+                <option [value]="w.id" [selected]="selectedWedding() === w.id">{{ w.name }}</option>
+                }
+            </select>
+        </label>
+        <label class="block text-sm">
+            <span class="mb-1 block font-medium text-ink-soft">Event (optional)</span>
+            <select class="input" aria-label="Event"
+                [disabled]="eventOptions().length === 0 || (started() && !finished())" (change)="chooseEvent($event)">
+                <option value="">No event</option>
+                @for (e of eventOptions(); track e.id) {
+                <option [value]="e.id" [selected]="eventId() === e.id">{{ e.name }}</option>
+                }
+            </select>
+        </label>
+    </div>
+
+    @if (!started()) {
+    <!-- ============ Choose folder ============ -->
+    <div class="mt-4 rounded-2xl border-2 border-dashed p-6 text-center transition-colors"
+        [class.border-gold-400]="dragging()" [class.bg-cream]="dragging()" [class.border-line]="!dragging()"
+        (dragover)="onDragOver($event)" (dragleave)="dragging.set(false)" (drop)="onDrop($event)">
+        <span class="mx-auto mb-2 block w-fit text-ink-mute"><app-icon name="laptop" [size]="34"
+                [strokeWidth]="1.2" /></span>
+        <p class="font-medium">Drop a folder here</p>
+        <p class="mt-1 text-xs text-ink-mute">or choose it from your laptop (sub-folders are included)</p>
+        <div class="mt-4 flex flex-wrap justify-center gap-2">
+            <label class="btn-primary btn-sm cursor-pointer">
+                <app-icon name="upload" [size]="15" /> Choose folder
+                <input type="file" class="sr-only" webkitdirectory multiple (change)="onFolderPicked($event)" />
+            </label>
+            <label class="btn-secondary btn-sm cursor-pointer">
+                <app-icon name="image" [size]="15" /> Choose files
+                <input type="file" class="sr-only" multiple [attr.accept]="accept" (change)="onFilesPicked($event)" />
+            </label>
+        </div>
+        <p class="mt-3 text-xs text-ink-mute">Tip: in the folder window you can paste the folder path in the address
+            bar.</p>
+        @if (scanning()) { <p class="mt-3 text-sm text-ink-soft">Reading folder…</p> }
+    </div>
+
+    <!-- ============ Scan result ============ -->
+    @if (scan(); as r) {
+    <div class="card mt-4 p-4">
+        <p class="text-sm text-ink-soft">
+            @if (folderName()) { Folder <strong class="text-ink">{{ folderName() }}</strong> · }
+            <strong class="text-ink">{{ r.found }}</strong> photos/videos found
+        </p>
+
+        @if (selectedWedding() === null) {
+        <p class="mt-3 flex items-center gap-2 text-sm text-danger"><app-icon name="alert" [size]="16" /> Select a
+            wedding
+            above to compare with the server.</p>
+        } @else {
+        <div class="mt-3 grid gap-2 sm:grid-cols-3">
+            <div class="rounded-xl bg-cream p-3">
+                <p class="text-2xl font-semibold">{{ r.existing.length }}</p>
+                <p class="text-xs text-ink-mute">Already on the server<br />(skipped)</p>
+            </div>
+            <div class="rounded-xl bg-cream p-3">
+                <p class="text-2xl font-semibold text-gold-700">{{ r.fresh.length }}</p>
+                <p class="text-xs text-ink-mute">New<br />(will be uploaded · {{ freshBytes() | fileSize }})</p>
+            </div>
+            <div class="rounded-xl bg-cream p-3">
+                <p class="text-2xl font-semibold">{{ r.ignored + r.repeated }}</p>
+                <p class="text-xs text-ink-mute">Ignored<br />({{ r.repeated }} repeated, {{ r.ignored }} not
+                    photo/video)</p>
+            </div>
+        </div>
+
+        @if (r.fresh.length) {
+        <details class="mt-3 text-sm">
+            <summary class="cursor-pointer text-ink-soft">See the new files</summary>
+            <ul class="mt-2 max-h-40 overflow-auto rounded-lg border border-line/70 p-2 text-xs text-ink-soft">
+                @for (f of freshPreview(); track $index) { <li class="truncate">{{ f.name }}</li> }
+                @if (r.fresh.length > 40) { <li>… and {{ r.fresh.length - 40 }} more</li> }
+            </ul>
+        </details>
+        } @else {
+        <p class="mt-3 text-sm text-ink-soft">Everything in this folder is already on the server. Nothing to upload.</p>
+        }
+
+        <div class="mt-4 flex flex-wrap justify-end gap-2">
+            <button type="button" class="btn-ghost btn-sm" (click)="clearPicked()">Clear</button>
+            <button type="button" class="btn-primary" [disabled]="!r.fresh.length" (click)="startUpload()">
+                <app-icon name="upload" [size]="16" /> Upload {{ r.fresh.length }} new {{ r.fresh.length === 1 ? 'file'
+                : 'files' }}
+            </button>
+        </div>
+        }
+    </div>
+    }
+    } @else {
+    <!-- ============ Progress ============ -->
+    <div class="card mt-4 p-4">
+        <div class="flex items-center justify-between gap-3 text-sm">
+            <p class="font-medium">
+                @if (finished()) { <span class="inline-flex items-center gap-1.5 text-success"><app-icon name="check"
+                        [size]="16" /> Upload finished</span> }
+                @else { Uploading… }
+            </p>
+            <p class="text-ink-soft">{{ doneCount() }} of {{ total() }} done · {{ queue.overallProgress() }}%</p>
+        </div>
+        <div class="mt-2 h-2 overflow-hidden rounded-full bg-cream" role="progressbar"
+            [attr.aria-valuenow]="queue.overallProgress()" aria-valuemin="0" aria-valuemax="100">
+            <div class="h-full rounded-full bg-gold-500 transition-all" [style.width.%]="queue.overallProgress()"></div>
+        </div>
+
+        @if (failed().length) {
+        <div class="mt-3 rounded-xl border border-danger/30 p-3 text-sm">
+            <p class="flex items-center justify-between gap-2 text-danger">
+                <span><app-icon name="alert" [size]="15" /> {{ failed().length }} failed</span>
+                <button type="button" class="btn-secondary btn-sm" (click)="retryFailed()"><app-icon name="retry"
+                        [size]="14" /> Retry failed</button>
+            </p>
+            <ul class="mt-2 max-h-32 overflow-auto text-xs text-ink-soft">
+                @for (f of failed(); track f.key) { <li class="truncate">{{ f.file.name }}</li> }
+            </ul>
+        </div>
+        }
+        @if (refused().length) {
+        <p class="mt-3 text-xs text-ink-mute">{{ refused().length }} file(s) were not accepted.</p>
+        }
+
+        <div class="mt-4 flex flex-wrap justify-end gap-2">
+            @if (finished()) {
+            <button type="button" class="btn-secondary" (click)="startAnother()">Upload another folder</button>
+            <button type="button" class="btn-primary" (click)="close()">Done</button>
+            } @else {
+            <button type="button" class="btn-ghost btn-sm" (click)="close()">Hide (keeps uploading)</button>
+            }
+        </div>
+    </div>
+    }
+</app-modal>

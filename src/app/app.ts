@@ -9,4 +9,4 @@ import { ToastHostComponent } from './shared/ui/toast-host/toast-host.component'
   templateUrl: './app.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class App {}
+export class App { }

@@ -30,6 +30,7 @@ import { DurationPipe, FileSizePipe, TimeAgoPipe } from '../../../shared/pipes/f
 import { EmptyStateComponent } from '../../../shared/ui/empty-state/empty-state.component';
 import { IconComponent } from '../../../shared/ui/icon/icon.component';
 import { MediaTileComponent } from '../../../shared/ui/media-tile/media-tile.component';
+import { MediaImportComponent } from '../media-import/media-import.component';
 import { ModalComponent } from '../../../shared/ui/modal/modal.component';
 import { PageHeaderComponent } from '../../../shared/ui/page-header/page-header.component';
 import { StatusBadgeComponent } from '../../../shared/ui/status-badge/status-badge.component';
@@ -47,6 +48,7 @@ import { tileAspect, tileBackground } from '../../../shared/util/visuals';
     PageHeaderComponent,
     IconComponent,
     MediaTileComponent,
+    MediaImportComponent,
     ModalComponent,
     EmptyStateComponent,
     StatusBadgeComponent,
@@ -87,6 +89,7 @@ export class MediaBrowserComponent {
   readonly rejectReasonFilter = signal<RejectReason | null>(null);
   readonly sort = signal<MediaSort>('NEWEST');
   readonly showTrash = signal(false);
+  readonly importOpen = signal(false);
   readonly searchText = signal('');
   private readonly debouncedSearch = signal('');
   private searchTimer: ReturnType<typeof setTimeout> | undefined;

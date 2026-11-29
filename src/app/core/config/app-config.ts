@@ -33,6 +33,12 @@ export const APP_CONFIG = {
   liveBaseUrl: '',
 
   /**
+   * Address of the live "play another video" control (the backend calls the GPU server), e.g. '/api/live/switch'.
+   * Empty = not connected: in preview mode the Live page shows sample clips, otherwise the controls stay off.
+   */
+  liveSwitchUrl: '',
+
+  /**
    * When the live server (Server 3) is full, the extra guests watch one of 10 ready videos (random) so Server 3 is not loaded more.
    * The videos sit on Server 1: <overflowBaseUrl>/1.mp4 ... N.mp4  (e.g. 'https://yourdomain.com/overflow').
    * overflowCount = how many you have (e.g. 10). '' / 0 = none, guests see a "very busy" message.

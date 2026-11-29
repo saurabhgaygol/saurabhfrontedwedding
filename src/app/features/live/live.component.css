@@ -36,3 +36,148 @@ kbd {
     background: #fbf8f2;
     font-size: 11px;
 }
+
+/* ===== Full screen of the sample video: same look as the live player ===== */
+.fs {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    background: #000;
+    color: #fff;
+    user-select: none;
+}
+
+.fs-idle {
+    cursor: none;
+}
+
+.fs-picture {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: min(100%, calc(100vh * 16 / 9));
+    aspect-ratio: 16 / 9;
+}
+
+.fs-bigplay {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: 68px;
+    height: 68px;
+    transform: translate(-50%, -50%);
+    border-radius: 999px;
+    background: rgba(251, 248, 242, 0.92);
+    color: #2b2620;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    border: 0;
+    cursor: pointer;
+}
+
+.fs-controls {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    padding: 28px 14px 10px;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.78), transparent);
+    transition: opacity 0.25s ease;
+}
+
+.fs-idle .fs-controls {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.fs-ctl {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: transparent;
+    color: #fff;
+    border: 0;
+    cursor: pointer;
+}
+
+.fs-ctl:hover {
+    background: rgba(255, 255, 255, 0.18);
+}
+
+.fs-time {
+    padding: 0 8px;
+    font-size: 12.5px;
+    opacity: 0.9;
+    font-variant-numeric: tabular-nums;
+}
+
+.fs-seek {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    width: 100%;
+    height: 18px;
+    margin: 0 0 2px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.fs-seek::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(to right, #d9b44a 0 var(--pct, 0%), rgba(255, 255, 255, .22) var(--pct, 0%) 100%);
+}
+
+.fs-seek::-moz-range-track {
+    height: 4px;
+    border-radius: 999px;
+    background: linear-gradient(to right, #d9b44a 0 var(--pct, 0%), rgba(255, 255, 255, .22) var(--pct, 0%) 100%);
+}
+
+.fs-seek::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 13px;
+    height: 13px;
+    margin-top: -4.5px;
+    border-radius: 50%;
+    background: #d9b44a;
+    border: 0;
+}
+
+.fs-seek::-moz-range-thumb {
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: #d9b44a;
+    border: 0;
+}
+
+.fs-seek:hover::-webkit-slider-runnable-track {
+    height: 6px;
+}
+
+.fs-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    border: 0;
+    cursor: pointer;
+}
+
+.fs-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #9a8f78;
+}
