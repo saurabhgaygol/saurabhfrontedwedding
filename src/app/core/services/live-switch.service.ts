@@ -4,7 +4,7 @@ import { APP_CONFIG } from '../config/app-config';
 /** Address of the live control. Read safely so the page still builds if app-config.ts has no liveSwitchUrl yet. */
 const SWITCH_URL: string = (APP_CONFIG as unknown as { liveSwitchUrl?: string }).liveSwitchUrl ?? '';
 
-export type ClipLocation = 'GPU' | 'SERVER_2';
+export type ClipLocation = 'GPU' | 'SERVER_3';
 
 export interface LiveClip {
     id: string;
@@ -43,24 +43,24 @@ const SAMPLE_GPU: LiveClip[] = [
     gpuSample(15, 'Dance floor (sample)', 85),
     gpuSample(16, 'Vidaai (sample)', 67),
 ];
-/** Server 2 also holds 3 and 4 (the backup copy) plus two more: the gallery must show 3 and 4 only once. */
-const SAMPLE_SERVER2: LiveClip[] = [
-    { ...gpuSample(3, 'Sangeet highlights (sample)', 90), locations: ['SERVER_2'] },
-    { ...gpuSample(4, 'Haldi reel (sample)', 38), locations: ['SERVER_2'] },
-    { ...gpuSample(5, 'Mehendi teaser (sample)', 52), locations: ['SERVER_2'] },
-    { ...gpuSample(6, 'Reception entry (sample)', 75), locations: ['SERVER_2'] },
-    { ...gpuSample(17, 'Engagement ring (sample)', 29), locations: ['SERVER_2'] },
-    { ...gpuSample(18, 'Cocktail night (sample)', 102), locations: ['SERVER_2'] },
-    { ...gpuSample(19, 'Friends toast (sample)', 48), locations: ['SERVER_2'] },
-    { ...gpuSample(20, 'Mandap decor (sample)', 36), locations: ['SERVER_2'] },
-    { ...gpuSample(21, 'Mehendi designs (sample)', 54), locations: ['SERVER_2'] },
-    { ...gpuSample(22, 'Pre-wedding shoot (sample)', 130), locations: ['SERVER_2'] },
-    { ...gpuSample(23, 'Kids moments (sample)', 44), locations: ['SERVER_2'] },
-    { ...gpuSample(24, 'Food and fun (sample)', 39), locations: ['SERVER_2'] },
-    { ...gpuSample(25, 'Sunset couple (sample)', 61), locations: ['SERVER_2'] },
-    { ...gpuSample(26, 'Thank you video (sample)', 27), locations: ['SERVER_2'] },
-    { ...gpuSample(9, 'Pheras highlights (sample)', 150), locations: ['SERVER_2'] },
-    { ...gpuSample(12, 'Family blessings (sample)', 72), locations: ['SERVER_2'] },
+/** Server 3 also holds 3 and 4 (a second copy) plus more: the gallery must show 3 and 4 only once. */
+const SAMPLE_SERVER3: LiveClip[] = [
+    { ...gpuSample(3, 'Sangeet highlights (sample)', 90), locations: ['SERVER_3'] },
+    { ...gpuSample(4, 'Haldi reel (sample)', 38), locations: ['SERVER_3'] },
+    { ...gpuSample(5, 'Mehendi teaser (sample)', 52), locations: ['SERVER_3'] },
+    { ...gpuSample(6, 'Reception entry (sample)', 75), locations: ['SERVER_3'] },
+    { ...gpuSample(17, 'Engagement ring (sample)', 29), locations: ['SERVER_3'] },
+    { ...gpuSample(18, 'Cocktail night (sample)', 102), locations: ['SERVER_3'] },
+    { ...gpuSample(19, 'Friends toast (sample)', 48), locations: ['SERVER_3'] },
+    { ...gpuSample(20, 'Mandap decor (sample)', 36), locations: ['SERVER_3'] },
+    { ...gpuSample(21, 'Mehendi designs (sample)', 54), locations: ['SERVER_3'] },
+    { ...gpuSample(22, 'Pre-wedding shoot (sample)', 130), locations: ['SERVER_3'] },
+    { ...gpuSample(23, 'Kids moments (sample)', 44), locations: ['SERVER_3'] },
+    { ...gpuSample(24, 'Food and fun (sample)', 39), locations: ['SERVER_3'] },
+    { ...gpuSample(25, 'Sunset couple (sample)', 61), locations: ['SERVER_3'] },
+    { ...gpuSample(26, 'Thank you video (sample)', 27), locations: ['SERVER_3'] },
+    { ...gpuSample(9, 'Pheras highlights (sample)', 150), locations: ['SERVER_3'] },
+    { ...gpuSample(12, 'Family blessings (sample)', 72), locations: ['SERVER_3'] },
 ];
 
 /** Same video on several servers = one card. Matched by id (the backend uses the file checksum as the id). */
@@ -77,10 +77,10 @@ export function mergeClips(lists: LiveClip[][]): LiveClip[] {
 /**
  * "Play another video during the live".
  * The live keeps coming from OBS; this only decides what the GPU server sends out as the program:
- * the live feed, or one of the ready videos (kept on the GPU server and Server 2) for a while. While a video
+ * the live feed, or one of the ready videos (kept on the GPU server and Server 3) for a while. While a video
  * plays the live is not shown; when it ends the live comes back. Clicking another video replaces the playing one.
  * Backend phase: liveSwitchUrl points to Spring Boot, which tells the GPU server.
- *   GET  <url>/clips   -> [{id, name, durationSeconds, locations, seed, thumbnailUrl}]  (GPU + Server 2)
+ *   GET  <url>/clips   -> [{id, name, durationSeconds, locations, seed, thumbnailUrl}]  (GPU + Server 3)
  *   GET  <url>/state   -> {mode, clipId, positionSeconds}
  *   POST <url>/play {clipId} | /pause | /resume | /live | /seek {positionSeconds}
  * With no address: preview mode simulates it with sample clips (labelled), otherwise the controls are off.
@@ -102,7 +102,7 @@ export class LiveSwitchService implements OnDestroy {
     async load(): Promise<void> {
         this.error.set(null);
         if (this.isSample) {
-            this.clips.set(mergeClips([SAMPLE_GPU, SAMPLE_SERVER2]));
+            this.clips.set(mergeClips([SAMPLE_GPU, SAMPLE_SERVER3]));
             return;
         }
         if (!this.available) return;

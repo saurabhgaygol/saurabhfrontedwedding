@@ -68,8 +68,8 @@ export class SettingsService {
       detail: 'PhotoStorageService → LocalFileStorageAdapter',
     },
     {
-      id: 'server2-video',
-      label: 'Server 2 — video storage',
+      id: 'server3-video',
+      label: 'Server 3 — video storage',
       role: 'Original and final rendered videos',
       status: 'NOT_CONFIGURED',
       detail: 'VideoStorageService → RemoteVideoStorageAdapter (planned)',

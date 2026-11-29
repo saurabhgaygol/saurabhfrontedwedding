@@ -7,7 +7,7 @@ import { map } from 'rxjs/operators';
  *
  * Backend phase: an HttpUploadTransport will
  *   1. POST /api/uploads            -> authorized upload session (short-lived)
- *   2. PUT  <session>/chunks/{n}    -> each chunk (photos -> Server 1, videos -> Server 2 directly)
+ *   2. PUT  <session>/chunks/{n}    -> each chunk (photos -> Server 1, videos -> Server 3 directly)
  *   3. POST /api/uploads/{id}/complete (checksum verification)
  * Big video bytes then never pass through Spring Boot memory.
  */

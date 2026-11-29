@@ -226,7 +226,7 @@
     <section class="card card-pad mt-6" aria-labelledby="gal">
         <div class="flex items-center justify-between gap-2">
             <h2 id="gal" class="text-xl font-semibold">Ready videos</h2>
-            <span class="text-xs text-ink-mute">GPU server + Server 2 · a video on both is shown once</span>
+            <span class="text-xs text-ink-mute">GPU server + Server 3 · a video on both is shown once</span>
         </div>
         @if (sw.clips().length === 0) {
         <p class="mt-3 text-[13px] text-ink-soft">No videos found yet.</p>
@@ -262,7 +262,7 @@
                         <span class="block truncate text-[13px] font-medium">{{ c.name }}</span>
                         <span class="mt-1 flex flex-wrap gap-1">
                             @for (l of c.locations; track l) {
-                            <span class="chip bg-cream text-[10px] text-ink-mute">{{ l === 'GPU' ? 'GPU' : 'Server 2'
+                            <span class="chip bg-cream text-[10px] text-ink-mute">{{ l === 'GPU' ? 'GPU' : 'Server 3'
                                 }}</span>
                             }
                         </span>

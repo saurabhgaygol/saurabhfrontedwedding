@@ -22,11 +22,13 @@ Guests only talk to Server 1 (site, photos, overflow videos) and Server 3 (live 
 | `deploy/server2/nginx-server2-video.conf` | Nginx site for **Server 3** (live chunks, `tier.json`, recordings). The folder name `server2` is old; this file is for Server 3. |
 | `deploy/server2/record-live-to-standby.sh` | Runs on **Server 3**: saves every finished live as a recording |
 | `deploy/server3/swm-record@.service` | Runs on **Server 3**: keeps `record-live-to-standby.sh` running for a wedding (systemd), restarts it if it stops |
+| `deploy/gpu/*` | Runs on the **GPU server**: `mediamtx.yml` + `swm-mediamtx.service` (OBS receiver), `create-live-hls.sh` (all qualities), `nginx-gpu-live.conf`, `live-ladder.sh` |
+| `deploy/server3/live-pull.sh`, `live-load-monitor.sh`, `swm-live@.service`, `swm-live-monitor.service`, `live-ladder.sh` | Run on **Server 3**: pull the live chunks into RAM; set the best guest quality (`tier.json`, `guest.m3u8`) from the load |
 | `deploy/server2/create-hls.sh` | Makes an adaptive HLS ladder from one video (run on Server 3 or the GPU server) |
 | `deploy/server2/live-ladder.sh` | The quality ladder (1080p to 360p), shared by the live scripts |
 | `deploy/env/*.example` | Settings per machine. Copy to `.env`, fill every `CHANGE_ME` |
 
-Not in the repo yet: the GPU side of the live (OBS to the quality ladder), the live-load monitor and the live switch (play another video during the live). They are built together with the backend.
+Not in the repo yet: the live switch (play another video during the live). It is built together with the backend.
 
 ## Server 1 (app, photos, overflow videos)
 1. `sudo apt install nginx`
@@ -44,13 +46,21 @@ Not in the repo yet: the GPU side of the live (OBS to the quality ladder), the l
 3. Copy `deploy/server2/nginx-server2-video.conf` to `/etc/nginx/sites-available/`, replace `VIDEO_DOMAIN` and `YOUR_DOMAIN`, enable it, `sudo nginx -t && sudo systemctl reload nginx`. Use HTTPS (Cloudflare or certbot): the site is HTTPS, so the video address must be HTTPS too.
 4. Recordings: the install steps are written at the top of `deploy/server3/swm-record@.service`. In short: copy `record-live-to-standby.sh` to `/opt/swm/`, copy the service file to `/etc/systemd/system/`, then start one per wedding:
    `sudo systemctl enable --now swm-record@<wedding-slug>`. Settings (`STANDBY_DIR`, `STANDBY_QUALITY_INDEX`) are in `env/server3.env.example`. It never deletes anything.
-5. Fill `env/server3.env.example` and copy it to `.env`.
+5. Live: copy `live-pull.sh`, `live-load-monitor.sh` and `live-ladder.sh` (from `deploy/server3/`) to `/opt/swm/`, `chmod +x /opt/swm/*.sh`, `sudo usermod -aG adm ubuntu`, copy `swm-live@.service` and `swm-live-monitor.service` to `/etc/systemd/system/`, then
+   `sudo systemctl enable --now swm-live@<wedding-slug>` and `sudo systemctl enable --now swm-live-monitor`.
+6. Fill `env/server3.env.example` and copy it to `/etc/swm/server3.env`.
 
 ## Server 2 (thumbnails and backup)
 No frontend files go here. The backend will use it later for thumbnails, photo backups (with checksum) and the backup copy of final videos. Fill `env/server2.env.example` when the backend work starts.
 
-## GPU server
-Not connected yet. The Video Studio and the Live page show "not connected" or sample data until it is. Settings are in `env/gpu.env.example`.
+## GPU server (live from OBS)
+1. `sudo apt install nginx ffmpeg` (ffmpeg must have NVENC: `ffmpeg -encoders | grep nvenc`). Folders: `/opt/swm`, `/opt/swm/mediamtx`, `/data/swm/models`, RAM folder `/dev/shm/swm/live`.
+2. Copy `deploy/gpu/create-live-hls.sh` and `deploy/gpu/live-ladder.sh` to `/opt/swm/` (`chmod +x`). Copy `.env` to `/etc/swm/gpu.env` (from `env/gpu.env.example`).
+3. mediamtx: put the binary and `deploy/gpu/mediamtx.yml` in `/opt/swm/mediamtx/`, change the password, install `deploy/gpu/swm-mediamtx.service` (steps at the top of that file).
+4. `deploy/gpu/nginx-gpu-live.conf` lets only Server 3 read the chunks on the private network.
+5. OBS: server `rtmp://<GPU public ip>:1935/<wedding-slug>`, user `swm`, the password from `mediamtx.yml`. Open port 1935 only for the OBS computer.
+Server 3 pulls the chunks with `deploy/server3/live-pull.sh` (service `swm-live@<slug>`) and `live-load-monitor.sh` (service `swm-live-monitor`). Steps are at the top of `swm-live@.service`.
+The AI films and the live switch (play another video) come with the backend phase.
 
 ## Connect the frontend (src/app/core/config/app-config.ts)
 | Setting | Value | When |
