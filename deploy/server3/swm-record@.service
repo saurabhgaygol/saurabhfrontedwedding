@@ -1,0 +1,30 @@
+# SERVER 3 — keeps recording every finished live of ONE wedding (the part after @ is the wedding slug).
+#
+# Install (once):
+#   sudo mkdir -p /opt/swm /etc/swm /data/swm/standby
+#   sudo cp record-live-to-standby.sh /opt/swm/ && sudo chmod +x /opt/swm/record-live-to-standby.sh
+#   sudo cp .env /etc/swm/server3.env          # the filled copy of env/server3.env.example
+#   sudo cp swm-record@.service /etc/systemd/system/ && sudo systemctl daemon-reload
+#
+# Start for a wedding (slug = a-z, 0-9 and dashes, same as the wedding link):
+#   sudo systemctl enable --now swm-record@saurabh-prachi
+# Look at it:      sudo systemctl status swm-record@saurabh-prachi     |   journalctl -u swm-record@saurabh-prachi -f
+# Stop for good:   sudo systemctl disable --now swm-record@saurabh-prachi     (recordings stay in /data/swm/standby)
+[Unit]
+Description=SWM live recorder for %i
+After=network-online.target nginx.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+# change "ubuntu" if Server 3 uses another user; this user must be able to write /data/swm/standby
+User=ubuntu
+EnvironmentFile=-/etc/swm/server3.env
+ExecStart=/opt/swm/record-live-to-standby.sh %i
+Restart=always
+RestartSec=5
+# ffmpeg needs a few seconds to stop cleanly when the service is stopped
+TimeoutStopSec=20
+
+[Install]
+WantedBy=multi-user.target

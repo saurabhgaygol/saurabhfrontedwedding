@@ -1,0 +1,36 @@
+# GPU SERVER — receives the live from OBS and starts the quality ladder for it.
+# Install:  download mediamtx (github.com/bluenviron/mediamtx/releases), put the binary and this file in /opt/swm/mediamtx/
+#           run it with the systemd file in gpu/swm-mediamtx.service
+# OBS:  Settings > Stream > Service "Custom"
+#       Server        rtmp://GPU_PUBLIC_IP:1935/<wedding-slug>      (example: rtmp://203.0.113.5:1935/saurabh-prachi)
+#       Use authentication: user "swm", password = the one below
+# Open port 1935 only for the laptop / venue IP that runs OBS, not for the whole internet.
+logLevel: info
+
+rtmp: yes
+rtmpAddress: :1935
+rtsp: no
+hls: no
+webrtc: no
+srt: no
+api: no
+metrics: no
+
+authInternalUsers:
+  # the ladder script on this same machine may read the stream
+  - user: any
+    pass:
+    ips: ['127.0.0.1', '::1']
+    permissions:
+      - action: read
+  # OBS may publish with this user and password (CHANGE the password)
+  - user: swm
+    pass: CHANGE_ME_STREAM_PASSWORD
+    permissions:
+      - action: publish
+
+paths:
+  # every path that looks like a wedding slug starts the ladder when OBS goes live
+  "~^[a-z0-9-]{1,60}$":
+    runOnReady: /opt/swm/create-live-hls.sh $MTX_PATH
+    runOnReadyRestart: no

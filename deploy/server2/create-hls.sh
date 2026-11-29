@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Turns one original video into an adaptive HLS ladder (chunks) for Server 2.
+# Turns one original video into an adaptive HLS ladder (chunks) for Server 3 (the video server).
 # Usage: ./create-hls.sh /data/swm/videos/original.mp4 /data/swm/hls/<video-id>
 # Output: <out>/master.m3u8 plus one folder of 4-second chunks per quality.
 # Qualities above the source resolution are skipped, so a 1080p original never gets a fake 4K.

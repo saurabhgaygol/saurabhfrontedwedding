@@ -1,0 +1,27 @@
+# SERVER 3 — pulls the live of ONE wedding from the GPU server into RAM (the part after @ is the wedding slug).
+#
+# Install (once):
+#   sudo mkdir -p /opt/swm && sudo cp live-pull.sh live-load-monitor.sh live-ladder.sh /opt/swm/ && sudo chmod +x /opt/swm/*.sh
+#   sudo cp swm-live@.service swm-live-monitor.service /etc/systemd/system/ && sudo systemctl daemon-reload
+#   (/etc/swm/server3.env must exist: the filled copy of env/server3.env.example)
+#
+# Start for a wedding (same slug as the OBS address and the wedding link):
+#   sudo systemctl enable --now swm-live@saurabh-prachi
+#   sudo systemctl enable --now swm-live-monitor            (once, for all weddings)
+# Look at it:  sudo systemctl status swm-live@saurabh-prachi   |   journalctl -u swm-live@saurabh-prachi -f
+[Unit]
+Description=SWM live pull for %i
+After=network-online.target nginx.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+EnvironmentFile=-/etc/swm/server3.env
+ExecStartPre=/usr/bin/mkdir -p /dev/shm/swm/live
+ExecStart=/opt/swm/live-pull.sh %i
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
